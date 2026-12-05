@@ -62,7 +62,7 @@ flutter test
 flutter build apk --release
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Without a release keystore, the build is signed with your local debug key, which is fine for personal installs. To sign a distributable build, see [docs/RELEASING.md](docs/RELEASING.md).
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Release builds are signed with the key described in `android/key.properties` when that file exists (it is git-ignored). Otherwise they use your local debug key, which is fine for personal installs.
 
 Run on a connected phone with USB debugging enabled:
 

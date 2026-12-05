@@ -5,7 +5,7 @@
 - Draft metadata permits the filename, paper size, quality, orientation, margins, and searchable text preference from export. Passwords and password-protection state stay outside the draft store.
 - Quick Tools entries and guide topics follow working features. No inactive tools are presented as complete.
 - Use the existing Android PDF preview and Dart PDF export during foundation work. Evaluate additional engines and licenses in the milestones that need them.
-- Each candidate increments the Android version code. Device acceptance and external Android reader checks remain gates for stable 2.0.0.
+- The Android version code increases with every build.
 
 ## Background removal
 
