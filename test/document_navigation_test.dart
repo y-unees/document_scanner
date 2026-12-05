@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:scanflow/features/document_editor/editor_screen.dart';
 import 'package:scanflow/features/document_editor/draft_store.dart';
@@ -140,11 +141,11 @@ void main() {
     },
   );
 
-  for (final (name, width, scale, theme, columns) in [
-    ('light standard', 410.0, 1.0, ThemeMode.light, 4),
-    ('dark large text', 320.0, 2.0, ThemeMode.dark, 1),
+  for (final (name, width, scale, theme) in [
+    ('light standard', 410.0, 1.0, ThemeMode.light),
+    ('dark large text', 320.0, 2.0, ThemeMode.dark),
   ]) {
-    testWidgets('dev.4 Quick Tools grid fits $name with $columns columns', (
+    testWidgets('Quick Tools fits both tiles in two columns with $name', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;
@@ -155,21 +156,34 @@ void main() {
       await launch(tester, theme: theme);
       final grid = find.byKey(const ValueKey('quick-tools-grid'));
       final tiles = find.descendant(of: grid, matching: find.byType(InkWell));
-      final tile = find.ancestor(
-        of: find.descendant(of: grid, matching: find.text('QR Scanner')),
-        matching: tiles,
-      );
       final gridWidth = tester.getSize(grid).width;
-      expect(tile, findsOneWidget);
-      expect(tiles, findsNWidgets(4));
+      expect(tiles, findsNWidgets(2));
+      for (final label in ['QR Scanner', 'Extract Text']) {
+        final title = find.descendant(of: grid, matching: find.text(label));
+        expect(title, findsOneWidget);
+        final tile = find.ancestor(of: title, matching: tiles);
+        expect(tester.getSize(tile).width, closeTo((gridWidth - 8) / 2, 1));
+      }
       expect(
-        tester.getSize(tile).width,
-        closeTo((gridWidth - 8 * (columns - 1)) / columns, 1),
+        tester.getTopLeft(tiles.first).dy,
+        tester.getTopLeft(tiles.last).dy,
       );
-      expect(
-        find.descendant(of: grid, matching: find.text('QR Scanner')),
-        findsOneWidget,
-      );
+      expect(find.text('Image Tools'), findsNothing);
+      expect(find.text('Protect PDF'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final path in ['/image-tools', '/protect-pdf']) {
+    testWidgets('$path opens the route error page without crashing', (
+      tester,
+    ) async {
+      await launch(tester);
+      GoRouter.of(
+        tester.element(find.byKey(const ValueKey('quick-tools-grid'))),
+      ).go(path);
+      await tester.pumpAndSettle();
+      expect(find.text('Page Not Found'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

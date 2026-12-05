@@ -12,8 +12,6 @@ import '../scanner/document_acquisition.dart';
 const _quickTools = [
   (label: 'QR Scanner', icon: Icons.qr_code_scanner, route: '/qr'),
   (label: 'Extract Text', icon: Icons.text_fields, route: '/ocr'),
-  (label: 'Image Tools', icon: Icons.tune_outlined, route: '/image-tools'),
-  (label: 'Protect PDF', icon: Icons.lock_outline, route: '/protect-pdf'),
 ];
 
 class HomeScreen extends ConsumerWidget {
@@ -168,10 +166,7 @@ class _QuickTools extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 8.0;
-        final columns = ((constraints.maxWidth + gap) / (72 * scale + gap))
-            .floor()
-            .clamp(1, 4);
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        final width = (constraints.maxWidth - gap) / 2;
         return Wrap(
           key: const ValueKey('quick-tools-grid'),
           spacing: gap,

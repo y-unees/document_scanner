@@ -13,8 +13,6 @@ import '../../core/workspace.dart';
 import '../document_library/library_store.dart';
 import '../document_editor/draft_store.dart';
 import '../ocr/ocr_service.dart';
-import '../pdf_protection/pdf_protection.dart';
-import '../pdf_protection/protect_pdf_screen.dart';
 import '../settings/preferences.dart';
 import 'pdf_service.dart';
 import 'pdf_viewer.dart';
@@ -54,10 +52,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   late double _margin =
       (_savedOptions['margin'] as num?)?.toDouble().clamp(0, 24) ?? 8;
   bool _busy = false;
-  bool _protected = false;
-  final _password = TextEditingController();
-  final _confirmation = TextEditingController();
-  String? _passwordError;
   late bool _searchable = _savedOptions['searchable'] == true;
   String? _recognitionError;
   OcrJob? _ocrJob;
@@ -80,22 +74,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   Future<void> _preview({bool imageOnly = false}) async {
     if (_busy) return;
-    final protect = _protected;
-    final validation = protect
-        ? pdfPasswordError(_password.text, _confirmation.text)
-        : null;
-    if (validation != null) {
-      setState(() => _passwordError = validation);
-      return;
-    }
     _rememberOptions();
     setState(() {
       _busy = true;
       _recognitionError = null;
-      _passwordError = null;
     });
     File? file;
-    File? secured;
     try {
       final text = _searchable && !imageOnly ? await _recognizePages() : null;
       if (!mounted || (_searchable && !imageOnly && text == null)) return;
@@ -109,27 +93,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         textLayer: text,
       );
       if (!mounted) return;
-      if (protect) {
-        secured = File(workspace.nextPath('pdf'));
-        await changePdfProtection(
-          file.path,
-          secured.path,
-          password: _password.text,
-        );
-        if (!mounted) return;
-        _clearPasswords();
-      }
       final name = cleanName(_name.text, 'pdf');
-      final output = secured ?? file;
       final saved = await Navigator.of(context).push<LibraryItem>(
         MaterialPageRoute(
-          builder: (_) => _SavePreview(
-            file: file!,
-            output: output,
-            name: name,
-            pages: widget.pages.length,
-            protected: protect,
-          ),
+          builder: (_) =>
+              _SavePreview(file: file!, name: name, pages: widget.pages.length),
         ),
       );
       if (saved != null && mounted) {
@@ -145,20 +113,16 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           }
         }
         if (!mounted) return;
-        if (protect) {
-          context.go('/documents');
-        } else {
-          context.pushReplacement('/file', extra: saved);
-        }
+        context.pushReplacement('/file', extra: saved);
       }
     } catch (error) {
       if (mounted) {
         message(context, 'Could not build the PDF. ${errorText(error)}');
       }
     } finally {
-      for (final temporary in [file, secured].whereType<File>()) {
+      if (file != null) {
         try {
-          if (await temporary.exists()) await temporary.delete();
+          if (await file.exists()) await file.delete();
         } catch (error) {
           debugPrint('Export cache cleanup: $error');
         }
@@ -166,7 +130,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _clearPasswords();
         });
       }
     }
@@ -216,9 +179,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final job = _ocrJob;
     if (job != null) unawaited(job.cancel());
     _name.dispose();
-    _clearPasswords();
-    _password.dispose();
-    _confirmation.dispose();
     final workspace = _workspace;
     if (workspace != null) {
       unawaited(
@@ -228,11 +188,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       );
     }
     super.dispose();
-  }
-
-  void _clearPasswords() {
-    _password.clear();
-    _confirmation.clear();
   }
 
   @override
@@ -321,34 +276,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                 child: const Text('Export image-only PDF'),
               ),
             ],
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Password protection'),
-              subtitle: const Text('AES-256'),
-              value: _protected,
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() {
-                      _protected = value;
-                      _passwordError = null;
-                      if (!value) _clearPasswords();
-                    }),
-            ),
-            if (_protected) ...[
-              PdfPasswordField(
-                controller: _password,
-                label: 'PDF password',
-                enabled: !_busy,
-              ),
-              PdfPasswordField(
-                controller: _confirmation,
-                label: 'Confirm password',
-                enabled: !_busy,
-              ),
-              const Text('Keep the password. ScanFlow cannot recover it.'),
-              if (_passwordError case final error?)
-                Semantics(liveRegion: true, child: Text(error)),
-            ],
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _busy ? null : _preview,
@@ -387,16 +314,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 class _SavePreview extends ConsumerStatefulWidget {
   const _SavePreview({
     required this.file,
-    required this.output,
     required this.name,
     required this.pages,
-    required this.protected,
   });
   final File file;
-  final File output;
   final String name;
   final int pages;
-  final bool protected;
 
   @override
   ConsumerState<_SavePreview> createState() => _SavePreviewState();
@@ -404,14 +327,14 @@ class _SavePreview extends ConsumerStatefulWidget {
 
 class _SavePreviewState extends ConsumerState<_SavePreview> {
   var _saving = false;
-  late final _length = widget.output.length();
+  late final _length = widget.file.length();
 
   Future<void> _share() async {
     setState(() => _saving = true);
     try {
       await shareLocalFile(
         context,
-        widget.output,
+        widget.file,
         widget.name,
         'application/pdf',
       );
@@ -427,7 +350,7 @@ class _SavePreviewState extends ConsumerState<_SavePreview> {
     try {
       final saved = await ref
           .read(libraryProvider.notifier)
-          .save(widget.output, widget.name, 'pdf', pages: widget.pages);
+          .save(widget.file, widget.name, 'pdf', pages: widget.pages);
       if (mounted) {
         message(context, '${saved.name} saved to Documents');
         Navigator.of(context).pop(saved);
@@ -472,11 +395,6 @@ class _SavePreviewState extends ConsumerState<_SavePreview> {
                       )
                     : const SizedBox.shrink(),
               ),
-              if (widget.protected)
-                const Text(
-                  'Saved and shared copies require the PDF password.',
-                  textAlign: TextAlign.center,
-                ),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,

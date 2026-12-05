@@ -1,95 +1,76 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const _protection = MethodChannel('app.scanflow/protection');
+const _xrefReadLimit = 64 * 1024;
+final _startXref = RegExp(r'(?:^|[\r\n])startxref\s+(\d+)\s+%%EOF\s*$');
+final _trailer = RegExp(r'(?:^|[\r\n])trailer\s*(?=<<)');
+final _xrefStream = RegExp(r'^\d+\s+\d+\s+obj\s*(<<[\s\S]*?>>)\s*stream\r?\n');
+final _xrefType = RegExp(r'/Type\s*/XRef(?=[\s/<>]|$)');
+final _pdfComment = RegExp(r'%[^\r\n]*');
+final _encryptEntry = RegExp(r'/Encrypt(?:\s+\d+\s+\d+\s+R\b|\s*<<)');
 
-enum PdfProtectionFailure {
-  incorrect('The current PDF password was not accepted.'),
-  owner('Enter the owner password to change this PDF’s protection.'),
-  signed('Changing protection invalidates digital signatures.'),
-  invalid('Could not read this PDF.'),
-  alreadyOpen('This PDF has no password protection.');
-
-  const PdfProtectionFailure(this.message);
-  final String message;
-}
-
-class PdfProtectionException implements Exception {
-  const PdfProtectionException(this.failure);
-  final PdfProtectionFailure failure;
-
-  @override
-  String toString() => failure.message;
-}
-
-String? pdfPasswordError(String password, String confirmation) {
-  if (password.trim().isEmpty) return 'Enter a PDF password.';
-  if (password != confirmation) return 'Passwords do not match.';
-  if (password.contains('\u0000') || utf8.encode(password).length > 127) {
-    return 'Use a password of at most 127 UTF-8 bytes.';
-  }
-  return null;
-}
-
-Future<String?> choosePdfCopy(String target) =>
-    _protection.invokeMethod<String>('choose', {'path': target});
-
-Future<int> openPdfWithPassword(String source, String password) async {
-  final current = Uint8List.fromList(utf8.encode(password));
-  try {
-    if (current.length > 127 || current.contains(0)) {
-      throw const FormatException('Enter a valid PDF password.');
+/// Checks whether an empty password opens the PDF, with a byte-level fallback.
+Future<bool> isPasswordProtectedPdf(String path) async {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      final result = await _protection.invokeMethod<Object>('inspect', {
+        'path': path,
+        'current': Uint8List(0),
+      });
+      if (result is int) {
+        if (result == -1) return true;
+        if (result >= 0) return false;
+      }
+    } on PlatformException {
+      // Native inspection failed. Check the file's cross-reference data.
+    } on MissingPluginException {
+      // The native channel may be unavailable.
     }
-    final result = await _protection.invokeMethod<int>('inspect', {
-      'path': source,
-      'current': current,
-    });
-    if (result != null && result >= 0) return result;
-    throw PdfProtectionException(
-      result == -1
-          ? PdfProtectionFailure.incorrect
-          : PdfProtectionFailure.invalid,
+  }
+  return _hasEncryptionEntry(File(path));
+}
+
+// Limit reads to the final trailer and the start of its cross-reference data.
+Future<bool> _hasEncryptionEntry(File file) async {
+  RandomAccessFile? input;
+  try {
+    input = await file.open();
+    final length = await input.length();
+    final tailOffset = length > _xrefReadLimit ? length - _xrefReadLimit : 0;
+    await input.setPosition(tailOffset);
+    final tail = latin1.decode(await input.read(_xrefReadLimit));
+    final start = _startXref.firstMatch(tail);
+    final offset = int.tryParse(start?.group(1) ?? '');
+    if (start == null || offset == null || offset >= tailOffset + start.start) {
+      return false;
+    }
+
+    await input.setPosition(offset);
+    final xref = latin1.decode(await input.read(_xrefReadLimit));
+    if (xref.startsWith(RegExp(r'xref\s'))) {
+      final beforeStart = tail.substring(0, start.start);
+      final trailer = _trailer.allMatches(beforeStart).lastOrNull;
+      if (trailer == null) return false;
+      final dictionary = beforeStart
+          .substring(trailer.end)
+          .replaceAll(_pdfComment, '')
+          .trimRight();
+      return dictionary.endsWith('>>') && _encryptEntry.hasMatch(dictionary);
+    }
+    final stream = _xrefStream.firstMatch(xref)?.group(1)?.replaceAll(
+      _pdfComment,
+      '',
     );
+    return stream != null &&
+        _xrefType.hasMatch(stream) &&
+        _encryptEntry.hasMatch(stream);
+  } on FileSystemException {
+    return false;
   } finally {
-    current.fillRange(0, current.length, 0);
-  }
-}
-
-Future<void> changePdfProtection(
-  String source,
-  String destination, {
-  String currentPassword = '',
-  String password = '',
-  bool remove = false,
-  bool acceptSignatureLoss = false,
-}) async {
-  final current = Uint8List.fromList(utf8.encode(currentPassword));
-  final desired = Uint8List.fromList(utf8.encode(password));
-  try {
-    if (current.length > 127 ||
-        current.contains(0) ||
-        (!remove && pdfPasswordError(password, password) != null)) {
-      throw const FormatException('Enter a valid PDF password.');
-    }
-    final result = await _protection.invokeMethod<int>('transform', {
-      'path': source,
-      'destination': destination,
-      'current': current,
-      'desired': desired,
-      'remove': remove,
-      'signed': acceptSignatureLoss,
-    });
-    if (result == 0) return;
-    throw PdfProtectionException(switch (result) {
-      1 => PdfProtectionFailure.incorrect,
-      2 => PdfProtectionFailure.owner,
-      3 => PdfProtectionFailure.signed,
-      5 => PdfProtectionFailure.alreadyOpen,
-      _ => PdfProtectionFailure.invalid,
-    });
-  } finally {
-    current.fillRange(0, current.length, 0);
-    desired.fillRange(0, desired.length, 0);
+    await input?.close();
   }
 }

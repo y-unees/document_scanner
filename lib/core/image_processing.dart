@@ -15,7 +15,6 @@ import 'document_cleanup.dart';
 part 'document_preview_worker.dart';
 part 'document_filters.dart';
 part 'subject_cutout.dart';
-part 'image_utilities.dart';
 
 img.Image _decode(String path, [DetectionTrace? trace]) {
   final decoded = img.decodeImage(File(path).readAsBytesSync());

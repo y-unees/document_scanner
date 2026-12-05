@@ -3,12 +3,10 @@ package app.scanflow.scanflow
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
-import android.os.Build
 import android.provider.DocumentsContract
 import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -54,26 +52,6 @@ class MainActivity : FlutterFragmentActivity() {
                     call.method == "renderPdf" -> runIo(result) {
                         val maxEdge = (call.argument<Int>("maxEdge") ?: 1400).coerceIn(64, 1600)
                         renderPdf(File(path), call.argument<Int>("page") ?: 0, maxEdge)
-                    }
-                    call.method == "encodeWebp" -> runIo(result) {
-                        val destination = File(requireNotNull(call.argument<String>("destination")))
-                        val quality = (call.argument<Int>("quality") ?: 85).coerceIn(1, 100)
-                        val image = requireNotNull(BitmapFactory.decodeFile(path))
-                        try {
-                            val format = if (Build.VERSION.SDK_INT >= 30) {
-                                if (quality == 100) Bitmap.CompressFormat.WEBP_LOSSLESS
-                                else Bitmap.CompressFormat.WEBP_LOSSY
-                            } else {
-                                @Suppress("DEPRECATION")
-                                Bitmap.CompressFormat.WEBP
-                            }
-                            destination.outputStream().use { output ->
-                                check(image.compress(format, quality, output))
-                            }
-                            true
-                        } finally {
-                            image.recycle()
-                        }
                     }
                     else -> result.notImplemented()
                 }

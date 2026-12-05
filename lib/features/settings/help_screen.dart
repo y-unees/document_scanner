@@ -222,39 +222,6 @@ const _topics = <String, List<_Guide>>{
       'For Nepali text, use Extract Text and save the UTF-8 text file.',
     ),
   ],
-  'Image Tools': [
-    (
-      'Compress, resize or convert images',
-      'Create new copies and compare their actual sizes.',
-      [
-        'Open Image Tools in Quick Tools and choose one or more images.',
-        'Choose a tool and an output format. Set quality for compression, or choose dimensions or a percentage for resizing.',
-        'Tap Process images. Review the measured sizes and dimensions. Save the selected image or share the results.',
-      ],
-      'JPEG fills transparent areas with white. Choose PNG or WebP to keep alpha.',
-    ),
-    (
-      'Remove photo metadata',
-      'Export a copy without camera and location information.',
-      [
-        'Choose Remove metadata and an output format.',
-        'Process the images and save the new copies.',
-      ],
-      'The new copies retain the image orientation.',
-    ),
-  ],
-  'PDF protection': [
-    (
-      'Protect a PDF with a password',
-      'Save a new AES-256 protected PDF.',
-      [
-        'In Export PDF, turn on Password protection and confirm the password. It can be combined with Searchable text.',
-        'To protect an existing file, open Protect PDF in Quick Tools and select it.',
-        'Use the owner password to remove or change existing protection. Save the new copy in a location you choose.',
-      ],
-      'Keep the password and the original file. Changing protection can invalidate signatures in the new copy.',
-    ),
-  ],
 };
 
 class HelpScreen extends StatefulWidget {

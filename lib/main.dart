@@ -16,11 +16,9 @@ import 'features/document_library/library_screen.dart';
 import 'features/document_library/library_store.dart';
 import 'features/home/home_screen.dart';
 import 'features/image_enhancer/photo_screen.dart';
-import 'features/image_tools/image_tools_screen.dart';
 import 'features/ocr/ocr_screen.dart';
 import 'features/qr/qr_scanner_screen.dart';
 import 'features/pdf_export/export_screen.dart';
-import 'features/pdf_protection/protect_pdf_screen.dart';
 import 'features/remove_background/remove_background_screen.dart';
 import 'features/scanner/camera_screen.dart';
 import 'features/scanner/crop_screen.dart';
@@ -78,14 +76,6 @@ final _router = Provider<GoRouter>((ref) {
       GoRoute(path: '/enhance', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
       GoRoute(path: '/qr', builder: (_, _) => const QrScannerScreen()),
-      GoRoute(
-        path: '/protect-pdf',
-        builder: (_, _) => const ProtectPdfScreen(),
-      ),
-      GoRoute(
-        path: '/image-tools',
-        builder: (_, _) => const ImageToolsScreen(),
-      ),
       GoRoute(
         path: '/ocr',
         builder: (_, state) => OcrScreen(
