@@ -42,7 +42,9 @@ ScanFlow is built with Flutter and runs on Android 7.0 (API 24) and later.
 
 ## Download
 
-Signed APKs are published on the [Releases](../../releases) page. Download the latest `scanflow-<version>.apk` on your phone and open it to install. You may need to allow installs from your browser or file manager.
+Release-signed APKs are published on the [Releases](../../releases) page when available. Download the latest `scanflow-<version>.apk` on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
+
+> **Status:** 2.0.0-rc.2 is a release candidate, not a stable release. Until a release-signed APK is attached to a release, build from source (see below).
 
 ## Build from source
 
@@ -86,11 +88,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
 ## Limitations
 
-- Edge detection needs four visible edges. Glare, curled paper, low contrast or cut-off corners may need a manual crop.
-- Searchable PDFs support English (Latin) text only. For Nepali, use Extract Text and save a UTF-8 text file.
+- **Document detection is imperfect.** It needs four visible edges. Glare, curled paper, low contrast or cut-off corners may need a manual crop.
+- **Nepali searchable PDFs are not supported.** The searchable text layer is English (Latin) only. Nepali OCR and UTF-8 text export work through Extract Text.
+- **Password-protected PDFs** saved by earlier versions are kept unchanged, but must be opened in an external PDF reader that supports passwords. ScanFlow no longer creates protected PDFs.
 - Smart Eraser is meant for small marks on plain, evenly lit paper.
-- ScanFlow does not create password-protected PDFs. Protected PDFs saved by earlier versions are kept, but must be opened in an external PDF reader.
+- **Verification status of 2.0.0-rc.2:** recovery after Android ends the app in the background (process death) is not fully verified on physical devices. Some rc.2 changes (protected-PDF notice, Remove BG tab retention, OCR and export paths) were verified by automated tests rather than new device checks.
 - Android is the only supported platform.
+- The background-removal model's training data has its own terms. See [docs/MODELS.md](docs/MODELS.md).
 
 ## Contributing
 

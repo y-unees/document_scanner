@@ -24,6 +24,13 @@ Final release candidate for ScanFlow 2.0.0. It focuses on a smaller, more reliab
 - Opening an encrypted PDF showed a raw platform error.
 - Help advised lowering PDF quality to speed up editor previews, which has no effect.
 
+### Known limitations
+- Release candidate, not yet verified as stable.
+- Nepali searchable PDF text layers are not supported. Use Extract Text for Nepali.
+- Existing password-protected PDFs must be opened in an external compatible reader.
+- Document detection is imperfect and may need a manual crop.
+- Process-death recovery is not fully verified on physical devices. Some rc.2 behaviour was verified by automated tests only.
+
 ## [2.0.0-rc.1] — 2026-11-26
 
 ### Added

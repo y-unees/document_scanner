@@ -20,6 +20,8 @@ ScanFlow's original source code is licensed under the [Apache License 2.0](LICEN
 
 This software is based in part on the work of the Independent JPEG Group.
 
+Model provenance, checksums and licensing evidence (including a note on the U²-NetP training data) are in [docs/MODELS.md](docs/MODELS.md).
+
 The prebuilt `android/app/src/main/jniLibs/*/libscanflow_pdf.so` libraries are built from `android/app/src/main/cpp/` and qpdf 12.4.2 with `tool/build_pdf_native.ps1`, which verifies the SHA-256 of every downloaded input.
 
 ## Dart and Flutter packages
