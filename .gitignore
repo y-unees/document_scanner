@@ -68,3 +68,6 @@ key.properties
 # Fixture photographs without established redistribution rights (kept locally only).
 /test/fixtures/document_detection/*.jpg
 /test/fixtures/document_detection/*.webp
+
+# Local editor settings
+.vscode/

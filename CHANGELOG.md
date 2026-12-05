@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to ScanFlow are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [2.0.0-rc.2] — 2026-12-05
+
+Final release candidate for ScanFlow 2.0.0. It focuses on a smaller, more reliable app.
+
+### Added
+- New offline **Help Center** with a Quick Start card, topic tiles, step-by-step guides, troubleshooting, and a privacy and offline section. Search covers titles, topics, descriptions and keywords. Open it from Home (**?**) or Settings.
+- Password-protected PDFs saved by earlier versions are detected. ScanFlow shows a clear notice and keeps **Share**, **Save a copy**, **Rename** and **Delete** available, so the file can be opened in an external PDF reader.
+
+### Changed
+- Remove BG keeps your current image, cutout, mask edits and backdrop while you switch between tabs. Choosing a new image asks before discarding edits.
+- Home Quick Tools now lists QR Scanner and Extract Text.
+- Unknown or retired links open Home.
+
+### Removed
+- **Image Tools** (compress, resize, convert, remove metadata).
+- **Protect PDF** and the **Password protection** option in PDF export. ScanFlow no longer creates encrypted PDFs. Existing encrypted files are kept unchanged.
+
+### Fixed
+- Tapping the bottom of a list (for example **Help & User Guide** in Settings) could open the camera through the floating Scan button.
+- Opening an encrypted PDF showed a raw platform error.
+- Help advised lowering PDF quality to speed up editor previews, which has no effect.
+
+## [2.0.0-rc.1] — 2026-11-26
+
+### Added
+- Offline background removal (U²-NetP) with Restore/Remove brushes, transparent PNG export and backdrop replacement.
+- Offline QR Scanner (camera and gallery) with Wi-Fi, link and payment result handling.
+- Offline English and Nepali OCR with UTF-8 text export, and English searchable PDFs.
+- Durable drafts: camera pages are saved as they are captured, and unfinished scans can be resumed from Home.
+- Searchable in-app user guide.
+
+## [1.5.x] — 2026-11
+
+- Five-position bottom navigation with a centred floating Scan button.
+- Clean Paper, Ink Boost and Whiteboard filters with a thumbnail carousel.
+- Camera and gallery cancellation return to the originating screen.
+
+## [1.4.0]
+
+- Pinch and double-tap zoom, panning and page swipes in the editor.
+- Reusable preview worker with bounded caches.
+- Smart Eraser for small marks on blank paper.
+
+## [1.3.0] and earlier
+
+- Multi-page camera scanning with live outline and automatic capture, gallery import, eight-handle perspective crop with magnifier and rotation, photo enhancement, PDF export, local document library, sharing and printing, light and dark themes.
+
+Detailed reports for earlier versions are in [`docs/history/`](docs/history/).

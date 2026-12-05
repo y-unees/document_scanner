@@ -1,7 +1,7 @@
 name: scanflow
-description: Offline document scanner and photo enhancer.
+description: Offline document scanner for Android.
 publish_to: none
-version: 2.0.0-rc.1+18
+version: 2.0.0-rc.2+19
 
 environment:
   sdk: ^3.11.0

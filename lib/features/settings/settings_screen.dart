@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_info.dart';
 import '../../core/design.dart';
 import '../../core/models.dart';
 import '../../core/ui.dart';
@@ -151,7 +152,7 @@ class SettingsScreen extends ConsumerWidget {
               const AboutListTile(
                 icon: Icon(Icons.info_outline),
                 applicationName: 'ScanFlow',
-                applicationVersion: '2.0.0-rc.1',
+                applicationVersion: appVersion,
                 aboutBoxChildren: [
                   Text('Scan documents and enhance photos on your device.'),
                 ],
