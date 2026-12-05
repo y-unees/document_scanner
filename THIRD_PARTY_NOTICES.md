@@ -34,6 +34,16 @@ Direct dependencies are declared in `pubspec.yaml` and pinned in `pubspec.lock`.
 | `flutter_riverpod`, `riverpod`, `image`, `archive`, `xml` | MIT |
 | `pdf`, `printing`, `barcode` | Apache-2.0 |
 
+## Android runtime libraries
+
+The Flutter plugins and the Android host app pull these libraries into the APK. All are licensed under Apache-2.0, and the license text ships in the APK, for example in `assets/QPDF-LICENSE.txt`.
+
+| Library | License |
+| --- | --- |
+| AndroidX (including CameraX, Activity, Fragment, Lifecycle, DataStore, Preference, ExifInterface, Window) | Apache-2.0 |
+| Kotlin standard library and kotlinx coroutines | Apache-2.0 |
+| Dagger (transitive dependency of a Google Android library) | Apache-2.0 |
+
 ## Fonts and icons
 
 ScanFlow ships no custom fonts. The UI uses the platform's system typeface and the Material Icons subset bundled by Flutter ([Apache-2.0](https://github.com/google/material-design-icons/blob/master/LICENSE)). Searchable PDFs reference the standard PDF Helvetica font without embedding it.
