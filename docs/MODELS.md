@@ -10,13 +10,13 @@
 | Downloaded from | <https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx> (rembg, MIT. rembg states that model weights keep their own licenses.) |
 | Conversion history | ONNX export of the original PyTorch `u2netp.pth` published by the U²-Net authors. The copy is byte-for-byte unchanged, as the independent mirror <https://huggingface.co/nfa04/u2netp-onnx> also states, listing the same size and SHA-256. ScanFlow does not modify, quantize or retrain the model. |
 | Upstream | <https://github.com/xuebinqin/U-2-Net> (repository license: Apache-2.0) |
-| License | Apache-2.0. The text ships in the APK as `assets/segmentation/U2NET-LICENSE.txt`. |
+| License | Apache-2.0. The text ships in the APK as `assets/segmentation/U2NET-LICENSE.txt`. Upstream has no NOTICE file, so no additional notice text must be carried. |
 | Licensing evidence | In <https://github.com/xuebinqin/U-2-Net/issues/208> (25 May 2021), the author Xuebin Qin wrote: *"All the released codes and models in this repo follow the same license currently. If you want to use them to your applications, please check the datasets licenses, which are not controlled by us."* |
 | Citation | Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane and Martin Jagersand. *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection.* Pattern Recognition 106, 107404 (2020). |
 
 ### Training data consideration (unresolved)
 
-In the same issue, the author confirmed that `u2net` and `u2netp` were trained on **DUTS** (DUTS-TR). The author releases the weights under Apache-2.0 but points users to the datasets' own licenses, which the author does not control. No explicit license covering models trained on DUTS was identified during this review.
+In the same issue, the author confirmed that `u2net` and `u2netp` were trained on **DUTS** (DUTS-TR). The author releases the weights under Apache-2.0 but points users to the datasets' own licenses, which the author does not control. The [DUTS page](http://saliencydetection.net/duts/) states no license. Under its copyright claim for the ground-truth annotations it states (*"All rights reserved by the original authors of DUTS Image Dataset"*) and asks users to cite L. Wang et al., *Learning to Detect Salient Objects with Image-level Supervision*, CVPR 2017. It does not address models trained on the data.
 
 - ScanFlow does **not** redistribute any DUTS images. It ships only the author-released weights, under the author's Apache-2.0 grant.
 - Whether a dataset's terms extend to trained weights is legally unsettled. This is a residual risk, not a known license violation. Many open-source projects, including rembg, distribute these same weights.
