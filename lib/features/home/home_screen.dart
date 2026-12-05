@@ -42,6 +42,11 @@ class HomeScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
+            tooltip: 'Help',
+            onPressed: () => context.push('/help'),
+            icon: const Icon(Icons.help_outline),
+          ),
+          IconButton(
             tooltip: 'Settings',
             onPressed: () => context.go('/settings'),
             icon: const Icon(Icons.settings_outlined),

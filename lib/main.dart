@@ -16,6 +16,7 @@ import 'features/document_library/file_screen.dart';
 import 'features/document_library/library_screen.dart';
 import 'features/document_library/library_store.dart';
 import 'features/home/home_screen.dart';
+import 'features/help/help_screen.dart';
 import 'features/image_enhancer/photo_screen.dart';
 import 'features/ocr/ocr_screen.dart';
 import 'features/qr/qr_scanner_screen.dart';
@@ -25,7 +26,6 @@ import 'features/scanner/camera_screen.dart';
 import 'features/scanner/crop_screen.dart';
 import 'features/scanner/document_acquisition.dart';
 import 'features/settings/preferences.dart';
-import 'features/settings/help_screen.dart';
 import 'features/settings/settings_screen.dart';
 
 void main() {
@@ -95,7 +95,7 @@ final _router = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/enhance', builder: (_, _) => const PhotoScreen()),
-      GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
+      helpRoute,
       GoRoute(
         path: '/qr',
         builder: (_, state) => QrScannerScreen(

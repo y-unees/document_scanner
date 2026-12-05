@@ -224,7 +224,7 @@ void main() {
         final help = find.widgetWithText(ListTile, 'Help & User Guide');
         await tester.tapAt(tester.getCenter(help));
         await tester.pumpAndSettle();
-        expect(find.text('Capture and import'), findsOneWidget);
+        expect(find.text('How can we help?'), findsOneWidget);
         expect(find.byType(CameraScreen, skipOffstage: false), findsNothing);
       },
     );
@@ -387,31 +387,40 @@ void main() {
     },
   );
 
-  testWidgets('Settings opens the offline guide and search opens a tutorial', (
-    tester,
-  ) async {
-    await launch(tester, theme: ThemeMode.dark);
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-    final settings = find.byType(Scrollable).first;
-    final help = find.text('Help & User Guide');
-    await tester.scrollUntilVisible(help, 300, scrollable: settings);
-    await tester.tap(help);
-    await tester.pumpAndSettle();
-    expect(find.text('Capture and import'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'smart eraser');
-    await tester.pumpAndSettle();
-    expect(find.text('Capture and import'), findsNothing);
-    await tester.tap(find.text('Use Smart Eraser safely'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('1. Open the page actions menu'),
-      findsOneWidget,
-    );
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
-  });
+  testWidgets(
+    'Settings and Home open the Help Center and search finds a guide',
+    (tester) async {
+      await launch(tester, theme: ThemeMode.dark);
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      final settings = find.byType(Scrollable).first;
+      final help = find.text('Help & User Guide');
+      await tester.scrollUntilVisible(help, 300, scrollable: settings);
+      await tester.tap(help);
+      await tester.pumpAndSettle();
+      expect(find.text('How can we help?'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'smart eraser');
+      await tester.pumpAndSettle();
+      expect(find.text('Browse topics'), findsNothing);
+      await tester.tap(find.text('Remove a small mark'));
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Step 1\. Open More page actions')),
+        findsOneWidget,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Help'));
+      await tester.pumpAndSettle();
+      expect(find.text('How can we help?'), findsOneWidget);
+    },
+  );
 
   testWidgets('Home camera app bar and system back return directly to Home', (
     tester,
