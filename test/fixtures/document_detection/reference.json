@@ -1,0 +1,308 @@
+[
+  {
+    "file": "024019b765ad16b46c7ca06fbc2e0390.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "034f70b3701690815b6a2bb162464be7.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "1a7e507aa18bf9a87da7848dfc5a1681.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "2a86b54e3b5e74648cb02dbb2a8b89d9.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "39f7c913bbcdfdd0d20baa04705add82.jpg",
+    "kind": "document",
+    "scene": "tilted receipt on wood",
+    "split": "reference",
+    "corners": [
+      [
+        0.1193,
+        0.16352
+      ],
+      [
+        0.34737,
+        0.09434
+      ],
+      [
+        0.4807,
+        0.83019
+      ],
+      [
+        0.18947,
+        0.95597
+      ]
+    ]
+  },
+  {
+    "file": "4f30dda44eae5a92ebf3aff27519d3bd.jpg",
+    "kind": "document",
+    "scene": "notebook with shadow and occlusion",
+    "split": "reference",
+    "corners": [
+      [
+        0.09442,
+        0.08935
+      ],
+      [
+        0.87554,
+        0.1134
+      ],
+      [
+        0.93562,
+        0.9244
+      ],
+      [
+        0.02575,
+        0.92096
+      ]
+    ]
+  },
+  {
+    "file": "6290cecd6af4d1bb18bd27949e61ad55.jpg",
+    "kind": "document",
+    "scene": "faint receipt",
+    "split": "holdout",
+    "corners": [
+      [
+        0.33486,
+        0.03093
+      ],
+      [
+        0.69725,
+        0.0378
+      ],
+      [
+        0.7156,
+        0.93127
+      ],
+      [
+        0.3211,
+        0.91409
+      ]
+    ]
+  },
+  {
+    "file": "6f4c7ba30c573519ad8c8ec8196f6793.jpg",
+    "kind": "document",
+    "scene": "plain sheet on dark wood",
+    "split": "reference",
+    "corners": [
+      [
+        0.22105,
+        0.13333
+      ],
+      [
+        0.77895,
+        0.13333
+      ],
+      [
+        0.77895,
+        0.86667
+      ],
+      [
+        0.22105,
+        0.86667
+      ]
+    ]
+  },
+  {
+    "file": "7252579ef8946ff2a17f849fedf7ddae.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "7edf245dd7588cc49d8f57b4de9a6c3f.jpg",
+    "kind": "document",
+    "scene": "white sheet on light surface",
+    "split": "holdout",
+    "corners": [
+      [
+        0.14679,
+        0.14433
+      ],
+      [
+        0.81651,
+        0.14433
+      ],
+      [
+        0.82569,
+        0.8488
+      ],
+      [
+        0.08716,
+        0.83505
+      ]
+    ]
+  },
+  {
+    "file": "89d476d563d35273a81c5e03196007e7.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "925be98fac6bf6ed61e5100dda4801a3.jpg",
+    "kind": "document",
+    "scene": "perspective and low source resolution",
+    "split": "holdout",
+    "corners": [
+      [
+        0.32766,
+        0.06818
+      ],
+      [
+        0.80426,
+        0.125
+      ],
+      [
+        0.73617,
+        0.90341
+      ],
+      [
+        0.14043,
+        0.80682
+      ]
+    ]
+  },
+  {
+    "file": "9513a9c7452c41b4cb5881900c4bac92.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "a06c1f308794311656f5fa44079138d7.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "a58c140cecd0fafc2bfdfeb7aa24a639.jpg",
+    "kind": "negative",
+    "scene": "bare desk",
+    "split": "reference"
+  },
+  {
+    "file": "ab8bd28195b0be88730a1322d1275226.jpg",
+    "kind": "negative",
+    "scene": "railway",
+    "split": "holdout"
+  },
+  {
+    "file": "apple-pages-dark-mode-dark-1.webp",
+    "kind": "negative",
+    "scene": "software screenshot",
+    "split": "reference"
+  },
+  {
+    "file": "bc8517edb2bbdfb90f5d189f555737cf.jpg",
+    "kind": "document",
+    "scene": "open notebook with non-flat pages",
+    "split": "holdout",
+    "corners": [
+      [
+        0.25229,
+        0.30584
+      ],
+      [
+        0.88532,
+        0.33333
+      ],
+      [
+        0.90826,
+        0.75945
+      ],
+      [
+        0.23853,
+        0.75945
+      ]
+    ]
+  },
+  {
+    "file": "c3e8488cc19af8b6f843363185b8ec4c.jpg",
+    "kind": "document",
+    "scene": "crumpled translucent receipt",
+    "split": "reference",
+    "corners": [
+      [
+        0.28899,
+        0.10997
+      ],
+      [
+        0.72018,
+        0.1134
+      ],
+      [
+        0.75688,
+        0.89691
+      ],
+      [
+        0.25688,
+        0.89691
+      ]
+    ]
+  },
+  {
+    "file": "cdd7576aee68a00c674714e302b4f985.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "e49d8e2cd83f9a2917be61c3b88d68c9.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "ebfdf3c43dbb930b81c4a5ffaa08ae9d.jpg",
+    "kind": "negative",
+    "scene": "road",
+    "split": "holdout"
+  },
+  {
+    "file": "f353892b45e126df9b8fc166061bc3d1.jpg",
+    "kind": "ambiguous",
+    "scene": "partial, overlapping, or no single four-corner target",
+    "split": "holdout"
+  },
+  {
+    "file": "paper-cash-sell-receipt_97886-2342.webp",
+    "kind": "document",
+    "scene": "receipt graphic",
+    "split": "holdout",
+    "corners": [
+      [
+        0.22105,
+        0.05263
+      ],
+      [
+        0.77895,
+        0.05263
+      ],
+      [
+        0.78246,
+        0.95439
+      ],
+      [
+        0.22105,
+        0.95439
+      ]
+    ]
+  }
+]
