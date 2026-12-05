@@ -81,7 +81,7 @@ lib/
 android/       Android host app, Kotlin platform channels (PDF, OCR, QR, segmentation)
 test/          unit and widget tests
 tool/          developer benchmarks and the native PDF library build script
-docs/          architecture, decisions, testing, release process and history
+docs/          architecture, decisions, model provenance, testing, releasing
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.

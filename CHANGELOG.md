@@ -56,4 +56,3 @@ Final release candidate for ScanFlow 2.0.0. It focuses on a smaller, more reliab
 
 - Multi-page camera scanning with live outline and automatic capture, gallery import, eight-handle perspective crop with magnifier and rotation, photo enhancement, PDF export, local document library, sharing and printing, light and dark themes.
 
-Detailed reports for earlier versions are in [`docs/history/`](docs/history/).
