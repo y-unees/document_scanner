@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:camera/camera.dart' show XFile;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,18 +40,38 @@ void main() {
 
 final _router = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    onException: (_, _, router) => router.go('/'),
     routes: [
-      ShellRoute(
-        builder: (context, state, child) =>
-            _Navigation(path: state.uri.path, child: child),
-        routes: [
-          GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
-          GoRoute(path: '/documents', builder: (_, _) => const LibraryScreen()),
-          GoRoute(
-            path: '/remove-background',
-            builder: (_, _) => const RemoveBackgroundScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => _Navigation(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
           ),
-          GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/documents',
+                builder: (_, _) => const LibraryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/remove-background',
+                builder: (_, _) => const RemoveBackgroundScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (_, _) => const SettingsScreen(),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
@@ -75,7 +96,12 @@ final _router = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/enhance', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
-      GoRoute(path: '/qr', builder: (_, _) => const QrScannerScreen()),
+      GoRoute(
+        path: '/qr',
+        builder: (_, state) => QrScannerScreen(
+          recoveredImage: state.extra is XFile ? state.extra as XFile : null,
+        ),
+      ),
       GoRoute(
         path: '/ocr',
         builder: (_, state) => OcrScreen(
@@ -103,6 +129,7 @@ final _router = Provider<GoRouter>((ref) {
         redirect: (_, state) =>
             state.extra is LibraryItem ? null : '/documents',
         builder: (_, state) => FileScreen(
+          key: ValueKey(state.extra),
           item: state.extra as LibraryItem,
           initialAction: FileAction.values
               .where(
@@ -137,13 +164,15 @@ class _ScanFlowState extends ConsumerState<ScanFlow> {
 
   Future<void> _recoverPickerResults() async {
     try {
+      final qrPick = await takePendingQrGalleryPick();
       final files = (await gallery.retrieveLostData()).files;
       if (mounted && files != null && files.isNotEmpty) {
-        final navigator = ref
-            .read(_router)
-            .routerDelegate
-            .navigatorKey
-            .currentContext;
+        final router = ref.read(_router);
+        if (qrPick && files.length == 1) {
+          unawaited(router.push<void>('/qr', extra: files.single));
+          return;
+        }
+        final navigator = router.routerDelegate.navigatorKey.currentContext;
         if (navigator != null && navigator.mounted) {
           await ref
               .read(documentLaunchProvider.notifier)
@@ -170,9 +199,9 @@ class _ScanFlowState extends ConsumerState<ScanFlow> {
 }
 
 class _Navigation extends ConsumerWidget {
-  const _Navigation({required this.path, required this.child});
-  final String path;
-  final Widget child;
+  const _Navigation({required this.shell});
+  final StatefulNavigationShell shell;
+  static const _fabSize = 56.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -181,17 +210,17 @@ class _Navigation extends ConsumerWidget {
     final navigation = theme.navigationBarTheme;
     final launching = ref.watch(documentLaunchProvider);
     Widget destination(
-      String location,
+      int index,
       String label,
       IconData icon,
       IconData selectedIcon,
     ) {
-      final selected = path == location;
+      final selected = shell.currentIndex == index;
       return Semantics(
         button: true,
         selected: selected,
         child: InkWell(
-          onTap: () => context.go(location),
+          onTap: () => shell.goBranch(index),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -218,20 +247,32 @@ class _Navigation extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: child,
+      // BottomAppBar already consumes the bottom safe area. Reserve the half
+      // of the docked FAB that projects above the bar for every tab.
+      body: Padding(
+        padding: const EdgeInsets.only(bottom: _fabSize / 2),
+        child: shell,
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Scan',
-        shape: const CircleBorder(),
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        elevation: 2,
-        onPressed: launching
-            ? null
-            : () => ref
-                  .read(documentLaunchProvider.notifier)
-                  .open(context, camera: true),
-        child: const Icon(Icons.camera_alt_outlined),
+      floatingActionButton: SizedBox.square(
+        dimension: _fabSize,
+        // Match the circle for hit testing while letting the shadow paint.
+        child: ClipOval(
+          clipBehavior: Clip.none,
+          child: FloatingActionButton(
+            tooltip: 'Scan',
+            shape: const CircleBorder(),
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
+            elevation: 2,
+            onPressed: launching
+                ? null
+                : () => ref
+                      .read(documentLaunchProvider.notifier)
+                      .open(context, camera: true),
+            child: const Icon(Icons.camera_alt_outlined),
+          ),
+        ),
       ),
       bottomNavigationBar: BottomAppBar(
         color: navigation.backgroundColor,
@@ -244,11 +285,11 @@ class _Navigation extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: destination('/', 'Home', Icons.home_outlined, Icons.home),
+              child: destination(0, 'Home', Icons.home_outlined, Icons.home),
             ),
             Expanded(
               child: destination(
-                '/documents',
+                1,
                 'Documents',
                 Icons.folder_outlined,
                 Icons.folder,
@@ -267,7 +308,7 @@ class _Navigation extends ConsumerWidget {
             ),
             Expanded(
               child: destination(
-                '/remove-background',
+                2,
                 'Remove BG',
                 Icons.layers_clear_outlined,
                 Icons.layers_clear,
@@ -275,7 +316,7 @@ class _Navigation extends ConsumerWidget {
             ),
             Expanded(
               child: destination(
-                '/settings',
+                3,
                 'Settings',
                 Icons.settings_outlined,
                 Icons.settings,

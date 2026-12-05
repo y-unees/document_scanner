@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:camera/camera.dart' show XFile;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/image_processing.dart';
 import '../../core/media_files.dart';
@@ -19,14 +21,21 @@ int _nextRequest = 0;
 
 enum _Action { choose, reset }
 
-class RemoveBackgroundScreen extends StatefulWidget {
+final removeBackgroundPickerProvider = Provider<Future<XFile?> Function()>(
+  (_) =>
+      () => gallery.pickImage(source: ImageSource.gallery),
+);
+
+class RemoveBackgroundScreen extends ConsumerStatefulWidget {
   const RemoveBackgroundScreen({super.key});
 
   @override
-  State<RemoveBackgroundScreen> createState() => _RemoveBackgroundScreenState();
+  ConsumerState<RemoveBackgroundScreen> createState() =>
+      _RemoveBackgroundScreenState();
 }
 
-class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
+class _RemoveBackgroundScreenState
+    extends ConsumerState<RemoveBackgroundScreen> {
   Workspace? _workspace;
   Future<void>? _task;
   SubjectImage? _input;
@@ -76,7 +85,30 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
   }
 
   Future<void> _pick() async {
-    final photo = await gallery.pickImage(source: ImageSource.gallery);
+    if (_mask != null &&
+        (_mask!.canUndo ||
+            _feather != 0 ||
+            _backdrop != BackdropOption.transparent)) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Replace current image?'),
+          content: const Text('Your edits will be lost.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !_active) return;
+    }
+    final photo = await ref.read(removeBackgroundPickerProvider)();
     if (photo == null || !_active) return;
     setState(() => _processing = _canCancel = true);
     final workspace = await Workspace.create();
@@ -347,7 +379,7 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
       appBar: AppBar(title: const Text('Remove BG')),
       body: ContentWidth(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(12, 8, 12, input == null ? 12 : 42),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

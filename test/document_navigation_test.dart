@@ -8,12 +8,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
+import 'package:scanflow/core/image_processing.dart';
 import 'package:scanflow/features/document_editor/editor_screen.dart';
 import 'package:scanflow/features/document_editor/draft_store.dart';
 import 'package:scanflow/features/document_editor/document_viewport.dart';
 import 'package:scanflow/features/document_editor/preview_waveform.dart';
 import 'package:scanflow/features/document_library/library_store.dart';
 import 'package:scanflow/features/qr/qr_scanner_screen.dart';
+import 'package:scanflow/features/remove_background/background_toolbar.dart';
+import 'package:scanflow/features/remove_background/remove_background_screen.dart';
 import 'package:scanflow/features/scanner/camera_screen.dart';
 import 'package:scanflow/features/scanner/document_acquisition.dart';
 import 'package:scanflow/features/settings/preferences.dart';
@@ -35,6 +38,7 @@ class _Preferences extends PreferencesController {
 Future<void> launch(
   WidgetTester tester, {
   Future<List<XFile>> Function(bool)? pick,
+  Future<XFile?> Function()? pickCutout,
   DraftStore? draftStore,
   ThemeMode theme = ThemeMode.light,
 }) async {
@@ -44,6 +48,8 @@ Future<void> launch(
         libraryProvider.overrideWith(_EmptyLibrary.new),
         preferencesProvider.overrideWith(() => _Preferences(theme)),
         if (pick != null) documentPickerProvider.overrideWithValue(pick),
+        if (pickCutout != null)
+          removeBackgroundPickerProvider.overrideWithValue(pickCutout),
         if (draftStore != null)
           draftStoreProvider.overrideWith((_) async => draftStore),
       ],
@@ -175,17 +181,171 @@ void main() {
   }
 
   for (final path in ['/image-tools', '/protect-pdf']) {
-    testWidgets('$path opens the route error page without crashing', (
-      tester,
-    ) async {
+    testWidgets('$path redirects to Home', (tester) async {
       await launch(tester);
       GoRouter.of(
         tester.element(find.byKey(const ValueKey('quick-tools-grid'))),
       ).go(path);
       await tester.pumpAndSettle();
-      expect(find.text('Page Not Found'), findsOneWidget);
+      expect(find.text('Scan Document'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final inset in [0.0, 48.0]) {
+    testWidgets(
+      'Settings Help row clears the camera with bottom inset $inset',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.padding = FakeViewPadding(bottom: inset);
+        tester.view.viewPadding = FakeViewPadding(bottom: inset);
+        addTearDown(tester.view.reset);
+        await launch(tester);
+        await tester.tap(find.text('Settings'));
+        await tester.pumpAndSettle();
+        final settings = find.widgetWithText(AppBar, 'Settings');
+        final router = GoRouter.of(tester.element(settings));
+        final scrollable = find.byType(Scrollable);
+        final scroll = tester.state<ScrollableState>(scrollable).position;
+        scroll.jumpTo(scroll.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        final fab = tester.getRect(find.byType(FloatingActionButton));
+        expect(
+          tester.getBottomRight(find.byType(AboutListTile)).dy,
+          lessThanOrEqualTo(fab.top),
+        );
+        expect(tester.getBottomRight(scrollable).dy, closeTo(fab.top, 0.1));
+        await tester.tapAt(fab.topLeft + const Offset(2, 2));
+        await settleCamera(tester);
+        expect(router.routeInformationProvider.value.uri.path, '/settings');
+
+        final help = find.widgetWithText(ListTile, 'Help & User Guide');
+        await tester.tapAt(tester.getCenter(help));
+        await tester.pumpAndSettle();
+        expect(find.text('Capture and import'), findsOneWidget);
+        expect(find.byType(CameraScreen, skipOffstage: false), findsNothing);
+      },
+    );
+  }
+
+  for (final replace in [false, true]) {
+    testWidgets(
+      replace
+          ? 'Choosing another cutout prompts before discarding edits'
+          : 'Remove BG retains the image and edit state across tabs',
+      (tester) async {
+        final temp = Directory.systemTemp.createTempSync('scanflow-cutout-');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        const paths = MethodChannel('plugins.flutter.io/path_provider');
+        const segmentation = MethodChannel('app.scanflow/segmentation');
+        messenger.setMockMethodCallHandler(paths, (_) async => temp.path);
+        var inferences = 0;
+        messenger.setMockMethodCallHandler(segmentation, (call) async {
+          if (call.method == 'infer') {
+            inferences++;
+            return Uint8List(subjectModelEdge * subjectModelEdge)
+              ..fillRange(0, subjectModelEdge * subjectModelEdge, 255);
+          }
+          return null;
+        });
+        addTearDown(() async {
+          messenger.setMockMethodCallHandler(paths, null);
+          messenger.setMockMethodCallHandler(segmentation, null);
+          await temp.delete(recursive: true);
+        });
+        final image = img.Image(width: 48, height: 64);
+        final photo = File('${temp.path}/photo.png')
+          ..writeAsBytesSync(img.encodePng(image));
+        var picks = 0;
+        await launch(
+          tester,
+          pickCutout: () async {
+            picks++;
+            return XFile(photo.path);
+          },
+        );
+        await tester.tap(find.text('Remove BG'));
+        await tester.pumpAndSettle();
+
+        Future<void> waitUntil(bool Function() ready) async {
+          final stop = Stopwatch()..start();
+          while (!ready() && stop.elapsed < const Duration(seconds: 10)) {
+            await Future<void>.delayed(const Duration(milliseconds: 15));
+            await tester.pump(const Duration(milliseconds: 25));
+          }
+          expect(ready(), isTrue);
+        }
+
+        await tester.runAsync(() async {
+          final processed = find.bySemanticsLabel('Processed image');
+          final undo = find.byWidgetPredicate(
+            (widget) =>
+                widget is IconButton && widget.tooltip == 'Undo mask edit',
+          );
+          bool canUndo() => tester.widget<IconButton>(undo).onPressed != null;
+          await tester.tap(find.text('Choose image'));
+          await waitUntil(() => undo.evaluate().isNotEmpty);
+          expect(processed, findsOneWidget);
+          await tester.tap(find.byTooltip('Remove'));
+          await tester.pumpAndSettle();
+          await tester.tap(processed);
+          await tester.pump();
+          expect(canUndo(), isTrue);
+
+          if (replace) {
+            Future<void> chooseAnother() async {
+              await tester.tap(find.byTooltip('Image options'));
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Choose another image'));
+              await tester.pumpAndSettle();
+              expect(find.text('Replace current image?'), findsOneWidget);
+              expect(find.text('Your edits will be lost.'), findsOneWidget);
+              expect(picks, 1);
+            }
+
+            await chooseAnother();
+            await tester.tap(find.text('Cancel'));
+            await tester.pumpAndSettle();
+            expect(processed, findsOneWidget);
+            expect(canUndo(), isTrue);
+            await chooseAnother();
+            await tester.tap(find.text('Replace'));
+            await waitUntil(
+              () =>
+                  inferences == 2 &&
+                  processed.evaluate().isNotEmpty &&
+                  undo.evaluate().isNotEmpty &&
+                  !canUndo(),
+            );
+            expect(processed, findsOneWidget);
+            expect(picks, 2);
+          } else {
+            await tester.tap(find.text('Documents'));
+            await tester.pumpAndSettle();
+            expect(find.text('Your library is empty'), findsOneWidget);
+            await tester.tap(find.text('Remove BG').last);
+            await tester.pumpAndSettle();
+            expect(processed, findsOneWidget);
+            expect(canUndo(), isTrue);
+            expect(
+              tester
+                  .widget<BackgroundToolbar>(find.byType(BackgroundToolbar))
+                  .tool,
+              BackgroundTool.remove,
+            );
+            expect(inferences, 1);
+          }
+
+          final workspaces = Directory('${temp.path}/scanflow');
+          await waitUntil(() => workspaces.listSync().length == 1);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await waitUntil(() => workspaces.listSync().isEmpty);
+        });
+      },
+    );
   }
 
   testWidgets('Extract Text opens from the Home Quick Tools grid', (

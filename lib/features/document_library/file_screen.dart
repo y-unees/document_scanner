@@ -11,6 +11,7 @@ import '../../core/sharing.dart';
 import '../../core/ui.dart';
 import '../../core/workspace.dart';
 import '../pdf_export/pdf_viewer.dart';
+import '../pdf_protection/pdf_protection.dart';
 import 'library_store.dart';
 
 enum FileAction { share, saveCopy, print, rename, delete }
@@ -26,11 +27,15 @@ class FileScreen extends ConsumerStatefulWidget {
 
 class _FileScreenState extends ConsumerState<FileScreen> {
   late var _item = widget.item;
+  Future<bool>? _protection;
   var _busy = false;
 
   @override
   void initState() {
     super.initState();
+    if (_item.isPdf) {
+      _protection = isPasswordProtectedPdf(_item.file.path);
+    }
     final action = widget.initialAction;
     if (action != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -95,7 +100,6 @@ class _FileScreenState extends ConsumerState<FileScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final library = ref.read(libraryProvider.notifier);
       switch (action) {
         case FileAction.share:
           await shareLocalFile(context, _item.file, _item.name, _mime);
@@ -103,6 +107,7 @@ class _FileScreenState extends ConsumerState<FileScreen> {
           final saved = await saveCopy(_item.file.path, _item.name, _mime);
           if (saved && mounted) message(context, 'Copy saved');
         case FileAction.print:
+          if (await _protection != false || !mounted) return;
           await Printing.layoutPdf(
             name: _item.name,
             dynamicLayout: false,
@@ -111,11 +116,13 @@ class _FileScreenState extends ConsumerState<FileScreen> {
         case FileAction.rename:
           final name = await _rename();
           if (name == null || !mounted) return;
-          final renamed = await library.rename(_item, name);
+          final renamed = await ref
+              .read(libraryProvider.notifier)
+              .rename(_item, name);
           if (mounted) setState(() => _item = renamed);
         case FileAction.delete:
           if (await _confirmDelete() != true || !mounted) return;
-          await library.delete(_item);
+          await ref.read(libraryProvider.notifier).delete(_item);
           if (mounted) {
             message(context, 'File deleted');
             context.pop();
@@ -129,7 +136,12 @@ class _FileScreenState extends ConsumerState<FileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _protection,
+    builder: (context, protection) => _buildFile(context, protection),
+  );
+
+  Widget _buildFile(BuildContext context, AsyncSnapshot<bool> protection) {
     final date = MaterialLocalizations.of(
       context,
     ).formatFullDate(_item.created);
@@ -149,12 +161,12 @@ class _FileScreenState extends ConsumerState<FileScreen> {
               tooltip: 'File actions',
               onSelected: _apply,
               itemBuilder: (_) => [
-                if (Platform.isAndroid)
+                if (Platform.isAndroid || protection.data == true)
                   const PopupMenuItem(
                     value: FileAction.saveCopy,
                     child: Text('Save a copy'),
                   ),
-                if (_item.isPdf)
+                if (protection.data == false)
                   const PopupMenuItem(
                     value: FileAction.print,
                     child: Text('Print'),
@@ -184,7 +196,7 @@ class _FileScreenState extends ConsumerState<FileScreen> {
               ),
               Expanded(
                 child: _item.isPdf
-                    ? PdfViewer(file: _item.file, pages: _item.pages ?? 1)
+                    ? _pdfPreview(protection)
                     : InteractiveViewer(
                         maxScale: 8,
                         child: Center(
@@ -204,6 +216,52 @@ class _FileScreenState extends ConsumerState<FileScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pdfPreview(AsyncSnapshot<bool> protection) {
+    if (protection.connectionState != ConnectionState.done) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (protection.hasError) {
+      return const Center(
+        child: Notice(
+          Icons.picture_as_pdf_outlined,
+          'Preview unavailable',
+          'Use Share or Save a copy to open this file in a PDF reader.',
+        ),
+      );
+    }
+    if (protection.data == false) {
+      return PdfViewer(file: _item.file, pages: _item.pages ?? 1);
+    }
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            const Notice(
+              Icons.lock_outline,
+              'Password-protected PDF',
+              "ScanFlow can't preview this file. Use Share or Save a copy to "
+                  'open it in a PDF reader that supports passwords.',
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _apply(FileAction.share),
+                  child: const Text('Share'),
+                ),
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _apply(FileAction.saveCopy),
+                  child: const Text('Save a copy'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

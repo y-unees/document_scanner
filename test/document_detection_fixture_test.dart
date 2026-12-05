@@ -6,6 +6,8 @@ import 'package:image/image.dart' as img;
 import 'package:scanflow/core/image_processing.dart';
 import 'package:scanflow/features/scanner/document_geometry.dart';
 
+const root = 'test/fixtures/document_detection';
+
 List<Offset>? points(Object? data) => (data as List?)
     ?.map(
       (dynamic p) => Offset((p[0] as num).toDouble(), (p[1] as num).toDouble()),
@@ -58,11 +60,18 @@ Map<String, double>? localization(
 }
 
 void main() {
-  test('supplied ScanFlow photographs', () async {
-    const root = 'test/fixtures/document_detection';
-    final cases =
-        (jsonDecode(File('$root/reference.json').readAsStringSync()) as List)
-            .cast<Map<String, dynamic>>();
+  final cases =
+      (jsonDecode(File('$root/reference.json').readAsStringSync()) as List)
+          .cast<Map<String, dynamic>>();
+  final havePhotos = cases.every(
+    (row) => File('$root/${row['file']}').existsSync(),
+  );
+  final skip = havePhotos
+      ? null
+      : 'Private document detection photographs are missing.';
+  const timeout = Timeout(Duration(minutes: 3));
+
+  Future<void> checkPhotographs() async {
     final baseline = {
       for (final row
           in (jsonDecode(File('$root/baseline_1_1.json').readAsStringSync())
@@ -144,5 +153,12 @@ void main() {
           (row['trace'] as Map<String, Object?>)['status'] != 'low',
     );
     expect(falseSuggestions.length, lessThanOrEqualTo(1));
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+
+  test(
+    'supplied ScanFlow photographs',
+    checkPhotographs,
+    skip: skip,
+    timeout: timeout,
+  );
 }

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/media_files.dart';
 import '../../core/ui.dart';
@@ -14,10 +16,32 @@ const _permissionNotice =
     'Camera access is off. Allow it in Android settings or use Gallery.';
 
 class QrScannerScreen extends StatefulWidget {
-  const QrScannerScreen({super.key});
+  const QrScannerScreen({this.recoveredImage, super.key});
+  final XFile? recoveredImage;
 
   @override
   State<QrScannerScreen> createState() => _QrScannerState();
+}
+
+const _pendingQrPick = 'pendingQrGalleryPick';
+
+// The picker persists its lost result across Android process death. Persist its
+// purpose too, so startup can route the recovered file back to the QR scanner.
+Future<XFile?> pickQrGalleryImage(Future<XFile?> Function() pick) async {
+  final store = await SharedPreferences.getInstance();
+  await store.setBool(_pendingQrPick, true);
+  try {
+    return await pick();
+  } finally {
+    await store.remove(_pendingQrPick);
+  }
+}
+
+Future<bool> takePendingQrGalleryPick() async {
+  final store = await SharedPreferences.getInstance();
+  if (store.getBool(_pendingQrPick) != true) return false;
+  await store.remove(_pendingQrPick);
+  return true;
 }
 
 class _QrScannerState extends State<QrScannerScreen>
@@ -29,6 +53,7 @@ class _QrScannerState extends State<QrScannerScreen>
   bool _routeVisible = true;
   bool _galleryOpen = false;
   bool _decoding = false;
+  bool _recoveryPending = false;
   bool _torch = false;
   String? _cameraError;
   int _generation = 0;
@@ -39,6 +64,7 @@ class _QrScannerState extends State<QrScannerScreen>
       mounted &&
       _foreground &&
       _routeVisible &&
+      !_recoveryPending &&
       !_galleryOpen &&
       !_gate.showing;
 
@@ -49,6 +75,12 @@ class _QrScannerState extends State<QrScannerScreen>
     _foreground =
         WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    if (widget.recoveredImage case final image?) {
+      _recoveryPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_fromGallery(recovered: image));
+      });
+    }
   }
 
   @override
@@ -178,13 +210,17 @@ class _QrScannerState extends State<QrScannerScreen>
     }
   }
 
-  Future<void> _fromGallery() async {
+  Future<void> _fromGallery({XFile? recovered}) async {
     if (_galleryOpen || _gate.showing) return;
     setState(() => _galleryOpen = true);
+    _recoveryPending = false;
     try {
       await _updateCamera();
       if (!mounted) return;
-      final image = await gallery.pickImage(source: ImageSource.gallery);
+      Future<XFile?> pick() => gallery.pickImage(source: ImageSource.gallery);
+      final image =
+          recovered ??
+          await (Platform.isAndroid ? pickQrGalleryImage(pick) : pick());
       if (image == null) return;
       final String? raw;
       try {

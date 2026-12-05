@@ -7,6 +7,12 @@ import 'package:printing/printing.dart';
 import '../../core/platform_files.dart';
 import '../../core/ui.dart';
 
+const _previewUnavailable = Notice(
+  Icons.picture_as_pdf_outlined,
+  'Preview unavailable',
+  'This PDF page could not be displayed.',
+);
+
 class PdfViewer extends StatefulWidget {
   const PdfViewer({required this.file, required this.pages, super.key});
   final File file;
@@ -49,13 +55,7 @@ class _PdfViewerState extends State<PdfViewer> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return Center(
-                child: Notice(
-                  Icons.picture_as_pdf_outlined,
-                  'Preview unavailable',
-                  errorText(snapshot.error!),
-                ),
-              );
+              return const Center(child: _previewUnavailable);
             }
             return InteractiveViewer(
               key: ValueKey(_page),
@@ -64,6 +64,7 @@ class _PdfViewerState extends State<PdfViewer> {
                   snapshot.data!,
                   fit: BoxFit.contain,
                   semanticLabel: 'PDF page ${_page + 1}',
+                  errorBuilder: (_, _, _) => _previewUnavailable,
                 ),
               ),
             );
