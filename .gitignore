@@ -71,3 +71,4 @@ key.properties
 
 # Local editor settings
 .vscode/
+/dist/
