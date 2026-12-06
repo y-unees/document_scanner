@@ -9,8 +9,7 @@ ScanFlow is a single Flutter application targeting Android. All processing happe
 | `lib/main.dart` | App entry, `ProviderScope`, GoRouter configuration, the bottom navigation shell with the docked Scan button, and image-picker result recovery after Android process death. |
 | `lib/core/` | Shared models (`models.dart`), the image-processing isolate and preview worker (`image_processing.dart` and its `part` files: filters, cutout, preview worker), document cleanup, workspace (disposable cache) management, media and platform-file helpers, sharing, and common UI widgets. |
 | `lib/features/<feature>/` | One folder per workflow: `scanner` (camera, detection, crop), `document_editor` (editor, drafts, Smart Eraser), `pdf_export`, `document_library`, `image_enhancer`, `ocr`, `qr`, `remove_background`, `pdf_protection` (read-only detection of legacy encrypted PDFs), `help`, `settings`, `home`. |
-| `android/app/src/main/kotlin/` | Platform channels: PDF page rendering and Save a copy (`MainActivity.kt`), password-protected PDF detection via qpdf (`PdfTools.kt`), Tesseract OCR (`OcrTools.kt`), ZXing QR decoding (`QrTools.kt`), and U²-NetP background segmentation via ONNX Runtime (`SubjectSegmentation.kt`). |
-| `android/app/src/main/cpp/` | JNI bridge to qpdf. Prebuilt as `jniLibs/*/libscanflow_pdf.so` by `tool/build_pdf_native.ps1`. |
+| `android/app/src/main/kotlin/` | Platform channels: PDF page rendering, password-protected PDF detection with Android's `PdfRenderer`, and Save a copy (`MainActivity.kt`), Tesseract OCR (`OcrTools.kt`), ZXing QR decoding (`QrTools.kt`), and U²-NetP background segmentation via ONNX Runtime (`SubjectSegmentation.kt`). |
 
 ## State and navigation
 

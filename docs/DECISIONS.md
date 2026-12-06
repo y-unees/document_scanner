@@ -29,19 +29,16 @@
 - Use the single-threaded Tesseract4Android 4.9.0 runtime. It supports API 21+, ships on the app's Android ABIs, and uses bundled weights. Google's bundled ML Kit also supports Latin and Devanagari. Tesseract enables direct Nepali and combined Nepali–English selection with locally bundled language data and exposes word boxes and engine confidence. [Tesseract4Android](https://github.com/adaptech-cz/Tesseract4Android/tree/4.9.0) · [ML Kit Android options](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)
 - Bundle Apache-2.0 tessdata_fast 4.1.0. SHA-256 for English is `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` and for Nepali is `280ba9450b4f21afbf5985e0de87857b75a972577c50ef0603c141ddde4f1cb8`. Wrapper and native component notices ship under `assets/ocr`. [Language weights and license](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0)
 - Place the PDF text layer over the fitted image using its actual render size, with PDF coordinates measured from the bottom edge. English export uses the standard PDF Helvetica face and Latin-1. Devanagari shaping and extraction are outside that text layer. The offline OCR workflow retains Nepali Unicode.
-- qpdf 12.4.2 was integrated for AES-256 protection in rc.1. From rc.2 ScanFlow no longer creates or changes PDF protection. The unchanged native bridge is kept only to detect PDFs that need a password, so files protected by earlier versions can be identified and handed to an external reader.
-
-### Rebuilding the qpdf bridge
-
-Run `tool/build_pdf_native.ps1 -Inputs <archive-directory> -Abi <abi>` from PowerShell for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. Supply the verified archives below. The script checks their SHA-256 values, builds with Android SDK CMake 3.22.1 and NDK 28.2, and writes the libraries used by Gradle.
-
-- `qpdf-12.4.2.tar.gz`. [Pinned GitHub source archive](https://github.com/qpdf/qpdf/archive/refs/tags/v12.4.2.tar.gz)
-- `tess-4.9.0.aar`. [Pinned Android runtime archive](https://jitpack.io/cz/adaptech/tesseract4android/tesseract4android/4.9.0/tesseract4android-4.9.0.aar)
-- `jpegsrc.v9f.tar.gz`. [IJG v9f source archive](https://www.ijg.org/files/jpegsrc.v9f.tar.gz)
+- qpdf 12.4.2 was integrated for AES-256 protection in rc.1. From rc.2 ScanFlow no longer creates or changes PDF protection, and 2.0.1 removed qpdf entirely.
 
 ## 2.0 final scope (rc.2)
 
 - Image Tools, Protect PDF and password protection in PDF export were removed to reduce scope and maintenance. PDF Toolkit, QR generation and an ID-card layout are deferred. No placeholder tools are shown.
-- Existing encrypted PDFs are never modified, decrypted or deleted. The library detects them (native qpdf inspection with an empty password, falling back to a trailer or cross-reference `/Encrypt` check), skips the in-app preview and print, and keeps Share, Save a copy, Rename and Delete. An in-app password viewer was rejected because it would write decrypted copies to disk.
-- The prebuilt `libscanflow_pdf.so` libraries are kept unchanged to avoid an NDK rebuild late in the release.
+- Existing encrypted PDFs are never modified, decrypted or deleted. The library opens each PDF with Android's `PdfRenderer`, the same engine as the preview; a `SecurityException` marks it as protected. If the renderer cannot decide, a trailer or cross-reference `/Encrypt` check marks it as protected, and otherwise the file is treated as unreadable. Only a PDF that opens gets the in-app preview and Print. Share, Save a copy, Rename and Delete stay available. An in-app password viewer was rejected because it would write decrypted copies to disk.
+
+## 2.0.1 packaging
+
+- Official releases ship one APK per ABI (arm64-v8a and armeabi-v7a) with compressed native libraries, reducing the arm64 download from 142.5 MiB to 26.3 MiB. Android extracts the libraries on install, so the installed size is larger than the download.
+- Single-ABI builds use a release-only `ndk.abiFilters` override instead of ABI splits, so every APK keeps the pubspec version code and upgrades the universal 2.0.0 (code 20). Development builds keep x86_64 for emulators.
+- A minimal ONNX Runtime build was assessed and deferred.
 - The document-detection photographs are kept out of the public repository because their redistribution rights are unknown. Public coverage uses synthetic images generated in tests.

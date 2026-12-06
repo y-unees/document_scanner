@@ -2,6 +2,24 @@
 
 All notable changes to ScanFlow are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — 2026-12-06
+
+A maintenance release with much smaller downloads. Features are unchanged.
+
+### Changed
+- Releases now provide one APK per processor type, with compressed native libraries:
+  - `arm64` for almost all current phones: 26.3 MiB, down from 142.5 MiB (−81.5%).
+  - `armv7` for older 32-bit phones: 25.1 MiB (−82.4%).
+- The installed app is larger than the download, because Android unpacks the native libraries during installation.
+- Password-protected PDFs saved by earlier versions are now detected with Android's built-in PDF renderer. PDFs that can't be checked, such as damaged files, also skip the preview and Print, and keep Share, Save a copy, Rename and Delete.
+
+### Removed
+- The remaining Protect PDF components, including the qpdf library. ScanFlow no longer contains any PDF encryption code.
+- x86_64 (emulator) libraries from the published APKs.
+
+### Upgrading
+- Both APKs install over the official 2.0.0, keeping documents, drafts and settings. They are signed with the same certificate.
+
 ## [2.0.0] — 2026-12-06
 
 First stable release of ScanFlow 2.0. The app is the same as 2.0.0-rc.2; only the version number changed.

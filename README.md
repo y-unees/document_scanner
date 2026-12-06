@@ -42,7 +42,16 @@ ScanFlow is built with Flutter and runs on Android 7.0 (API 24) and later.
 
 ## Download
 
-Release-signed APKs are published on the [Releases](../../releases) page. Download the latest `scanflow-<version>.apk` on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
+Release-signed APKs are published on the [Releases](../../releases) page. Each release has one APK per processor type:
+
+| APK | For | Size (2.0.1) |
+| --- | --- | --- |
+| `scanflow-<version>-arm64.apk` | Almost all phones from the last several years (64-bit ARM). **Start here.** | 26.3 MiB |
+| `scanflow-<version>-armv7.apk` | Older or low-cost phones with a 32-bit processor | 25.1 MiB |
+
+If Android says the app isn't compatible, or won't install the arm64 APK, use the armv7 APK instead. Download the APK on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
+
+Each APK installs over the official 2.0.0 and earlier official releases, keeping your documents and settings.
 
 Official APKs are signed with this certificate (SHA-256):
 
@@ -57,7 +66,7 @@ You can check it with `apksigner verify --print-certs scanflow-<version>.apk`. A
 Requirements:
 - Flutter 3.41.x (stable) with Dart 3.11
 - Android SDK (API 36 platform and build tools) and JDK 17. Android Studio provides both.
-- The NDK is **not** required. The PDF bridge library is prebuilt in `android/app/src/main/jniLibs/`.
+- The NDK is **not** required.
 
 ```sh
 git clone https://github.com/y-unees/document_scanner.git
@@ -68,7 +77,9 @@ flutter test
 flutter build apk --release
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Release builds are signed with the key described in `android/key.properties` when that file exists (it is git-ignored). Otherwise they use your local debug key, which is fine for personal installs.
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk` and includes the arm64, armv7 and x86_64 (emulator) libraries. Release builds are signed with the key described in `android/key.properties` when that file exists (it is git-ignored). Otherwise they use your local debug key, which is fine for personal installs.
+
+`tool/build_release.ps1` builds the official per-processor APKs into `dist/public/` and writes `SHA256SUMS`. It requires `android/key.properties`.
 
 Run on a connected phone with USB debugging enabled:
 
@@ -86,7 +97,7 @@ lib/
                document_library, ocr, qr, remove_background, help, settings, ...)
 android/       Android host app, Kotlin platform channels (PDF, OCR, QR, segmentation)
 test/          unit and widget tests
-tool/          developer benchmarks and the native PDF library build script
+tool/          developer benchmarks and the release build script
 docs/          architecture, decisions, model provenance, testing
 ```
 

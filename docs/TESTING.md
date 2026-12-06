@@ -36,9 +36,9 @@ Results are written to `.dart_tool/detection-qa/`.
 
 Use synthetic documents and QR codes only.
 
-1. Install over the previous version (`adb install -r`) and confirm that Documents and Settings are preserved.
+1. Install the arm64 APK over the previous official release (`adb install -r`) and confirm that Documents, drafts and Settings are preserved.
 2. Scan two pages with the camera, crop, apply a filter, export a PDF and a searchable PDF, then reopen them from Documents.
-3. Open a previously saved password-protected PDF and check the notice, Share and Save a copy.
+3. Open a previously saved password-protected PDF and a damaged PDF. Check the notices, that Print is hidden, and Share and Save a copy.
 4. Remove a background, switch tabs and return, then export a transparent PNG.
 5. Scan a synthetic QR code from the camera and from the gallery.
 6. Recognize English and Nepali text from a synthetic page.
