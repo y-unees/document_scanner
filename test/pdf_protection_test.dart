@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanflow/features/pdf_protection/pdf_protection.dart';
 
-const _channel = MethodChannel('app.scanflow/protection');
+const _files = MethodChannel('app.scanflow/files');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +19,7 @@ void main() {
 
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
-    messenger.setMockMethodCallHandler(_channel, null);
+    messenger.setMockMethodCallHandler(_files, null);
     await fixtures.delete(recursive: true);
   });
 
@@ -35,61 +35,65 @@ void main() {
   const encryptedTrailer = 'xref\n0 0\ntrailer\n<< /Size 6 /Encrypt 5 0 R >>';
   const ordinaryTrailer = 'xref\n0 0\ntrailer\n<< /Size 6 >>';
 
-  test(
-    'Android inspects with an empty password and trusts native results',
-    () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final path = await fixture(encryptedTrailer);
-      var status = -1;
-      messenger.setMockMethodCallHandler(_channel, (call) async {
-        expect(call.method, 'inspect');
-        expect(call.arguments, {'path': path, 'current': Uint8List(0)});
-        return status;
-      });
-
-      expect(await isPasswordProtectedPdf(path), isTrue);
-      for (final code in [0, 2]) {
-        status = code;
-        expect(await isPasswordProtectedPdf(path), isFalse);
-      }
-    },
-  );
-
-  test('Android failures fall back to the trailer byte check', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  test('Trusts readable and protected results from the renderer', () async {
     final path = await fixture(encryptedTrailer);
-
-    expect(await isPasswordProtectedPdf(path), isTrue);
-    messenger.setMockMethodCallHandler(_channel, (_) async => -2);
-    expect(await isPasswordProtectedPdf(path), isTrue);
-    messenger.setMockMethodCallHandler(_channel, (_) async {
-      throw PlatformException(code: 'pdf');
+    var status = 'protected';
+    messenger.setMockMethodCallHandler(_files, (call) async {
+      expect(call.method, 'pdfAccess');
+      expect(call.arguments, {'path': path});
+      return status;
     });
-    expect(await isPasswordProtectedPdf(path), isTrue);
-    final ordinary = await fixture(ordinaryTrailer);
-    expect(await isPasswordProtectedPdf(ordinary), isFalse);
+
+    expect(await checkPdfAccess(path), PdfAccess.protected);
+    // An empty user password opens the file, even with an Encrypt entry.
+    status = 'readable';
+    expect(await checkPdfAccess(path), PdfAccess.readable);
   });
 
-  test('Non-Android inspects the trailer and ignores page content', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    messenger.setMockMethodCallHandler(_channel, (_) async {
-      fail('Non-Android should inspect the file directly');
-    });
+  test('Renderer failures fall back to the encryption entry', () async {
+    final encrypted = await fixture(encryptedTrailer);
+    for (final failure in <Future<Object?> Function()>[
+      () async => 'unknown',
+      () async => throw PlatformException(code: 'file'),
+    ]) {
+      messenger.setMockMethodCallHandler(_files, (_) => failure());
+      expect(await checkPdfAccess(encrypted), PdfAccess.protected);
+    }
 
+    // Without an Encrypt entry, a failed check is never treated as readable.
+    final ordinary = await fixture(ordinaryTrailer);
+    expect(await checkPdfAccess(ordinary), PdfAccess.unknown);
+    final damaged = File('${fixtures.path}/damaged.pdf')
+      ..writeAsBytesSync([0x25, 0x50, 0x44, 0x46, 0, 1, 2]);
+    expect(await checkPdfAccess(damaged.path), PdfAccess.unknown);
     expect(
-      await isPasswordProtectedPdf(await fixture(encryptedTrailer)),
-      isTrue,
+      await checkPdfAccess('${fixtures.path}/missing.pdf'),
+      PdfAccess.unknown,
+    );
+  });
+
+  test('Without the Android renderer, Android stays conservative', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final ordinary = await fixture(ordinaryTrailer);
+    expect(await checkPdfAccess(ordinary), PdfAccess.unknown);
+    expect(
+      await checkPdfAccess(await fixture(encryptedTrailer)),
+      PdfAccess.protected,
+    );
+  });
+
+  test('Desktop development inspects the trailer, not page content', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(
+      await checkPdfAccess(await fixture(encryptedTrailer)),
+      PdfAccess.protected,
     );
     final ordinary = await fixture(
       ordinaryTrailer,
       body:
           '4 0 obj\n<< /Length 14 >>\nstream\n/Encrypt 5 0 R\nendstream\nendobj\n',
     );
-    expect(await isPasswordProtectedPdf(ordinary), isFalse);
-    expect(
-      await isPasswordProtectedPdf('${fixtures.path}/missing.pdf'),
-      isFalse,
-    );
+    expect(await checkPdfAccess(ordinary), PdfAccess.readable);
   });
 
   test('Detects encryption in a cross-reference stream dictionary', () async {
@@ -97,10 +101,10 @@ void main() {
     final encrypted = await fixture(
       '4 0 obj\n<< /Type /XRef /Encrypt 5 0 R /Length 0 >>\nstream\nendstream\nendobj',
     );
-    expect(await isPasswordProtectedPdf(encrypted), isTrue);
+    expect(await checkPdfAccess(encrypted), PdfAccess.protected);
     final ordinary = await fixture(
       '4 0 obj\n<< /Type /XRef /Length 14 >>\nstream\n/Encrypt 5 0 R\nendstream\nendobj',
     );
-    expect(await isPasswordProtectedPdf(ordinary), isFalse);
+    expect(await checkPdfAccess(ordinary), PdfAccess.readable);
   });
 }

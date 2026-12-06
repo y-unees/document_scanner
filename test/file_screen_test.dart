@@ -9,7 +9,6 @@ import 'package:scanflow/features/document_library/file_screen.dart';
 import 'package:scanflow/features/document_library/library_store.dart';
 import 'package:scanflow/features/pdf_export/pdf_viewer.dart';
 
-const protection = MethodChannel('app.scanflow/protection');
 const files = MethodChannel('app.scanflow/files');
 const printing = MethodChannel('net.nfet.printing');
 
@@ -26,7 +25,7 @@ void main() {
   });
 
   tearDown(() {
-    for (final channel in [protection, files, printing]) {
+    for (final channel in [files, printing]) {
       messenger.setMockMethodCallHandler(channel, null);
     }
     item.folder.deleteSync(recursive: true);
@@ -41,22 +40,18 @@ void main() {
   testWidgets(
     'Checks once, blocks initial Print and offers protected file actions',
     (tester) async {
-      final result = Completer<int>();
+      final result = Completer<String>();
       var checks = 0;
-      messenger.setMockMethodCallHandler(protection, (call) {
-        expect(call.method, 'inspect');
-        expect(call.arguments, {
-          'path': item.file.path,
-          'current': Uint8List(0),
-        });
-        checks++;
-        return result.future;
-      });
       messenger.setMockMethodCallHandler(printing, (call) async {
         fail('Protected file reached the printing plugin: ${call.method}');
       });
       var saves = 0;
       messenger.setMockMethodCallHandler(files, (call) async {
+        if (call.method == 'pdfAccess') {
+          expect(call.arguments, {'path': item.file.path});
+          checks++;
+          return result.future;
+        }
         expect(call.method, 'saveCopy');
         expect(call.arguments, {
           'path': item.file.path,
@@ -70,7 +65,7 @@ void main() {
       await tester.pumpWidget(screen(action: FileAction.print));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(PdfViewer), findsNothing);
-      result.complete(-1);
+      result.complete('protected');
       await tester.pumpAndSettle();
       expect(find.text('Password-protected PDF'), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
@@ -96,7 +91,7 @@ void main() {
       '${prefix}xref\n0 0\ntrailer\n<< /Size 6 /Encrypt 5 0 R >>\n'
       'startxref\n${prefix.length}\n%%EOF\n',
     );
-    messenger.setMockMethodCallHandler(protection, (_) async => -2);
+    messenger.setMockMethodCallHandler(files, (_) async => 'unknown');
     await tester.pumpWidget(screen());
     await tester.runAsync(() async {
       for (var attempt = 0; attempt < 100; attempt++) {
@@ -109,12 +104,36 @@ void main() {
     expect(find.byType(PdfViewer), findsNothing);
   });
 
+  testWidgets('An unreadable PDF offers no preview or Print', (tester) async {
+    item.file.writeAsStringSync('${prefix}damaged');
+    messenger.setMockMethodCallHandler(printing, (call) async {
+      fail('Unreadable file reached the printing plugin: ${call.method}');
+    });
+    messenger.setMockMethodCallHandler(files, (_) async => 'unknown');
+    await tester.pumpWidget(screen(action: FileAction.print));
+    await tester.runAsync(() async {
+      for (var attempt = 0; attempt < 100; attempt++) {
+        await tester.pump();
+        if (find.text('Preview unavailable').evaluate().isNotEmpty) return;
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+      }
+    });
+    expect(find.text('Preview unavailable'), findsOneWidget);
+    expect(find.byType(PdfViewer), findsNothing);
+    await tester.tap(find.byTooltip('File actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Print'), findsNothing);
+    expect(find.text('Save a copy'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(item.file.readAsStringSync(), '${prefix}damaged');
+  });
+
   testWidgets(
     'A PDF raster failure shows a friendly preview message',
     (tester) async {
       item.file.writeAsStringSync(prefix);
       const details = 'PlatformException(renderPdf, internal renderer details)';
-      messenger.setMockMethodCallHandler(protection, (_) async => 1);
+      messenger.setMockMethodCallHandler(files, (_) async => 'readable');
       messenger.setMockMethodCallHandler(printing, (call) async {
         expect(call.method, 'rasterPdf');
         await binding.defaultBinaryMessenger.handlePlatformMessage(

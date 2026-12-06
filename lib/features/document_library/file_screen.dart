@@ -27,14 +27,14 @@ class FileScreen extends ConsumerStatefulWidget {
 
 class _FileScreenState extends ConsumerState<FileScreen> {
   late var _item = widget.item;
-  Future<bool>? _protection;
+  Future<PdfAccess>? _access;
   var _busy = false;
 
   @override
   void initState() {
     super.initState();
     if (_item.isPdf) {
-      _protection = isPasswordProtectedPdf(_item.file.path);
+      _access = checkPdfAccess(_item.file.path);
     }
     final action = widget.initialAction;
     if (action != null) {
@@ -107,7 +107,7 @@ class _FileScreenState extends ConsumerState<FileScreen> {
           final saved = await saveCopy(_item.file.path, _item.name, _mime);
           if (saved && mounted) message(context, 'Copy saved');
         case FileAction.print:
-          if (await _protection != false || !mounted) return;
+          if (await _access != PdfAccess.readable || !mounted) return;
           await Printing.layoutPdf(
             name: _item.name,
             dynamicLayout: false,
@@ -136,12 +136,12 @@ class _FileScreenState extends ConsumerState<FileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<bool>(
-    future: _protection,
-    builder: (context, protection) => _buildFile(context, protection),
+  Widget build(BuildContext context) => FutureBuilder<PdfAccess>(
+    future: _access,
+    builder: (context, access) => _buildFile(context, access),
   );
 
-  Widget _buildFile(BuildContext context, AsyncSnapshot<bool> protection) {
+  Widget _buildFile(BuildContext context, AsyncSnapshot<PdfAccess> access) {
     final date = MaterialLocalizations.of(
       context,
     ).formatFullDate(_item.created);
@@ -161,12 +161,14 @@ class _FileScreenState extends ConsumerState<FileScreen> {
               tooltip: 'File actions',
               onSelected: _apply,
               itemBuilder: (_) => [
-                if (Platform.isAndroid || protection.data == true)
+                if (Platform.isAndroid ||
+                    access.data == PdfAccess.protected ||
+                    access.data == PdfAccess.unknown)
                   const PopupMenuItem(
                     value: FileAction.saveCopy,
                     child: Text('Save a copy'),
                   ),
-                if (protection.data == false)
+                if (access.data == PdfAccess.readable)
                   const PopupMenuItem(
                     value: FileAction.print,
                     child: Text('Print'),
@@ -196,7 +198,7 @@ class _FileScreenState extends ConsumerState<FileScreen> {
               ),
               Expanded(
                 child: _item.isPdf
-                    ? _pdfPreview(protection)
+                    ? _pdfPreview(access)
                     : InteractiveViewer(
                         maxScale: 8,
                         child: Center(
@@ -221,11 +223,11 @@ class _FileScreenState extends ConsumerState<FileScreen> {
     );
   }
 
-  Widget _pdfPreview(AsyncSnapshot<bool> protection) {
-    if (protection.connectionState != ConnectionState.done) {
+  Widget _pdfPreview(AsyncSnapshot<PdfAccess> access) {
+    if (access.connectionState != ConnectionState.done) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (protection.hasError) {
+    if (access.hasError || access.data == PdfAccess.unknown) {
       return const Center(
         child: Notice(
           Icons.picture_as_pdf_outlined,
@@ -234,7 +236,7 @@ class _FileScreenState extends ConsumerState<FileScreen> {
         ),
       );
     }
-    if (protection.data == false) {
+    if (access.data == PdfAccess.readable) {
       return PdfViewer(file: _item.file, pages: _item.pages ?? 1);
     }
     return Center(

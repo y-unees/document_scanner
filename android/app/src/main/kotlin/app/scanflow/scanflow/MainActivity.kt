@@ -24,7 +24,6 @@ class MainActivity : FlutterFragmentActivity() {
     private var subjectSegmentation: SubjectSegmentation? = null
     private var ocrTools: OcrTools? = null
     private val qrTools = QrTools(this)
-    private val pdfTools = PdfTools(this)
     private var pendingExport: PendingExport? = null
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -33,7 +32,6 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         qrTools.attach(flutterEngine.dartExecutor.binaryMessenger)
-        pdfTools.attach(flutterEngine.dartExecutor.binaryMessenger)
         ocrTools = OcrTools(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         subjectSegmentation = SubjectSegmentation(
             applicationContext, flutterEngine.dartExecutor.binaryMessenger
@@ -49,6 +47,7 @@ class MainActivity : FlutterFragmentActivity() {
                         call.argument<String>("mime") ?: "application/octet-stream",
                         result
                     )
+                    call.method == "pdfAccess" -> runIo(result) { pdfAccess(File(path)) }
                     call.method == "renderPdf" -> runIo(result) {
                         val maxEdge = (call.argument<Int>("maxEdge") ?: 1400).coerceIn(64, 1600)
                         renderPdf(File(path), call.argument<Int>("page") ?: 0, maxEdge)
@@ -98,6 +97,24 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    // Opens the PDF without a password, using the same renderer as the preview.
+    private fun pdfAccess(file: File): String {
+        val descriptor = try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        } catch (_: Exception) {
+            return "unknown"
+        }
+        return try {
+            PdfRenderer(descriptor).use { if (it.pageCount > 0) "readable" else "unknown" }
+        } catch (_: SecurityException) {
+            "protected" // A password is required, or the security scheme is unsupported.
+        } catch (_: Exception) {
+            "unknown"
+        } finally {
+            runCatching { descriptor.close() }
+        }
+    }
+
     private fun renderPdf(file: File, index: Int, maxEdge: Int): ByteArray =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
             PdfRenderer(descriptor).use { renderer ->
@@ -134,7 +151,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         ocrTools?.close()
-        pdfTools.close()
         qrTools.close()
         subjectSegmentation?.close()
         io.shutdown()

@@ -15,6 +15,14 @@ val releaseKey = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// Optional single-ABI release build, set by tool/build_release.ps1 with
+// `flutter build apk -P scanflowAbi=<abi>`. Without it, release builds keep every ABI
+// (including x86_64 for emulators). No ABI split is used, so the version code
+// is not offset per ABI.
+val releaseAbi = providers.gradleProperty("scanflowAbi").orNull?.also {
+    require(it in setOf("arm64-v8a", "armeabi-v7a", "x86_64")) { "Unsupported ABI: $it" }
+}
+
 android {
     namespace = "app.scanflow.scanflow"
     compileSdk = flutter.compileSdkVersion
@@ -40,6 +48,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // Compress native libraries for smaller downloads. Android extracts the
+    // device's ABI on install.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
+
     signingConfigs {
         if (!releaseKey.isEmpty) {
             create("release") {
@@ -56,6 +70,11 @@ android {
             proguardFiles("proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
+            // Runs after the Flutter plugin sets its default ABI filters.
+            if (releaseAbi != null) {
+                ndk.abiFilters.clear()
+                ndk.abiFilters += releaseAbi
+            }
         }
     }
 }
