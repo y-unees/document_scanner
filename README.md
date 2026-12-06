@@ -42,9 +42,15 @@ ScanFlow is built with Flutter and runs on Android 7.0 (API 24) and later.
 
 ## Download
 
-Release-signed APKs are published on the [Releases](../../releases) page when available. Download the latest `scanflow-<version>.apk` on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
+Release-signed APKs are published on the [Releases](../../releases) page. Download the latest `scanflow-<version>.apk` on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
 
-> **Status:** 2.0.0-rc.2 is a release candidate, not a stable release. Until a release-signed APK is attached to a release, build from source (see below).
+Official APKs are signed with this certificate (SHA-256):
+
+```
+7F:A9:B0:6B:A3:85:34:70:BD:39:A5:49:A4:17:CD:73:09:B9:37:15:21:59:FA:B1:0B:13:A1:E1:0F:51:D3:65
+```
+
+You can check it with `apksigner verify --print-certs scanflow-<version>.apk`. Android won't install an official APK over a copy you built yourself, because they're signed with different keys. Use **Save a copy** to keep your documents, then uninstall your own build first.
 
 ## Build from source
 
@@ -81,7 +87,7 @@ lib/
 android/       Android host app, Kotlin platform channels (PDF, OCR, QR, segmentation)
 test/          unit and widget tests
 tool/          developer benchmarks and the native PDF library build script
-docs/          architecture, decisions, model provenance, testing, releasing
+docs/          architecture, decisions, model provenance, testing
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
@@ -92,7 +98,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 - **Nepali searchable PDFs are not supported.** The searchable text layer is English (Latin) only. Nepali OCR and UTF-8 text export work through Extract Text.
 - **Password-protected PDFs** saved by earlier versions are kept unchanged, but must be opened in an external PDF reader that supports passwords. ScanFlow no longer creates protected PDFs.
 - Smart Eraser is meant for small marks on plain, evenly lit paper.
-- **Verification status of 2.0.0-rc.2:** recovery after Android ends the app in the background (process death) is not fully verified on physical devices. Some rc.2 changes (protected-PDF notice, Remove BG tab retention, OCR and export paths) were verified by automated tests rather than new device checks.
+- **Recovery after Android closes the app in the background.** Saved drafts reopen intact, which was checked on a phone. If Android closes the app while the camera or photo picker is open, recovering the pages from that session is covered by automated tests only.
+- Opening password-protected PDFs saved by earlier versions is covered by automated tests only, because ScanFlow can no longer create such files.
 - Android is the only supported platform.
 - The background-removal model's training data has its own terms. See [docs/MODELS.md](docs/MODELS.md).
 

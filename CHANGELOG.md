@@ -2,6 +2,20 @@
 
 All notable changes to ScanFlow are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — 2026-12-06
+
+First stable release of ScanFlow 2.0. The app is the same as 2.0.0-rc.2; only the version number changed.
+
+- The first release-signed APK. See the README for the signing certificate fingerprint.
+- Checked on a physical Android 13 phone: upgrade from rc.1 keeps documents, image import with automatic edge detection, offline OCR, searchable PDF export (text layer confirmed in two external PDF readers), reopening from the library after a restart, and draft recovery after the app is force-closed.
+
+### Known limitations
+- Nepali searchable PDF text layers are not supported. Use Extract Text for Nepali.
+- Existing password-protected PDFs must be opened in an external compatible reader.
+- Document detection is imperfect and may need a manual crop.
+- If Android closes the app while the camera or photo picker is open, recovering the pages from that session is covered by automated tests only.
+- An official APK can't be installed over a self-built or pre-release copy, because they're signed with different keys.
+
 ## [2.0.0-rc.2] — 2026-12-05
 
 Final release candidate for ScanFlow 2.0.0. It focuses on a smaller, more reliable app.
