@@ -9,6 +9,10 @@ flutter test
 
 The suite in `test/` contains unit and widget tests for detection geometry, crop handles, filters, the editor, drafts and recovery, navigation, PDF export and searchable text, OCR, QR payload parsing, background cutout, protected-PDF detection and the Help Center. The tests run on the host without a device. Platform channels are mocked where needed.
 
+## Known testing issue
+
+On Windows, `Home recovers captured pages into crop review and confirms draft deletion` in `test/document_navigation_test.dart` fails intermittently, in about 3 of 10 runs. It fails at the same rate on 2.0.0, so 2.0.1 did not introduce it. The cause is a file-lock timing race in the test's host file I/O, not in the app. Android users are not affected. The failure is not hidden or skipped: if it fails, rerun the test on its own to confirm. The recovery flow itself was checked on a physical device for 2.0.0.
+
 ## Private detection fixtures (optional)
 
 `test/document_detection_fixture_test.dart` measures detection accuracy against annotated real-world photographs. Those photographs are **not** part of the public repository, because their redistribution rights could not be established. Only the annotation files (`reference.json`, `baseline_1_1.json`) are tracked.

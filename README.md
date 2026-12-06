@@ -42,14 +42,16 @@ ScanFlow is built with Flutter and runs on Android 7.0 (API 24) and later.
 
 ## Download
 
-Release-signed APKs are published on the [Releases](../../releases) page. Each release has one APK per processor type:
+Release-signed APKs are published on the [Releases](../../releases) page. Since 2.0.1, each release has one APK per processor type, and the arm64 download is **81.5% smaller** than the single 142.5 MiB APK of 2.0.0.
+
+**Most modern Android phones should download the arm64 APK.**
 
 | APK | For | Size (2.0.1) |
 | --- | --- | --- |
 | `scanflow-<version>-arm64.apk` | Almost all phones from the last several years (64-bit ARM). **Start here.** | 26.3 MiB |
 | `scanflow-<version>-armv7.apk` | Phones that can't run 64-bit apps, usually older or low-cost models | 25.1 MiB |
 
-If Android says the arm64 APK isn't compatible with your phone, use the armv7 APK instead. Download the APK on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
+If Android says the arm64 APK isn't compatible with your phone, use the armv7 APK instead. The armv7 APK passed the same package and signature checks, but it has not been tested on a 32-bit device. Download the APK on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
 
 Each APK installs over the official 2.0.0 and earlier official releases, keeping your documents and settings.
 

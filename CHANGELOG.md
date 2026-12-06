@@ -20,6 +20,11 @@ A maintenance release with much smaller downloads. Features are unchanged.
 ### Upgrading
 - Both APKs install over the official 2.0.0, keeping documents, drafts and settings. They are signed with the same certificate.
 
+### Testing
+- The arm64 APK was installed over the official 2.0.0 on a physical Android 13 phone. Documents, drafts and settings were preserved. Camera scanning, live QR scanning, searchable PDF export and background removal passed.
+- The armv7 APK passed package, ABI and signature checks, but has not been tested on a 32-bit device.
+- Known testing issue: one recovery widget test fails intermittently on Windows hosts. It is not caused by this release and does not affect Android users. See `docs/TESTING.md`.
+
 ## [2.0.0] — 2026-12-06
 
 First stable release of ScanFlow 2.0. The app is the same as 2.0.0-rc.2; only the version number changed.
