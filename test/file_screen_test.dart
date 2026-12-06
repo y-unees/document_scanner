@@ -42,9 +42,9 @@ void main() {
     (tester) async {
       final result = Completer<String>();
       var checks = 0;
-      messenger.setMockMethodCallHandler(printing, (call) async {
-        fail('Protected file reached the printing plugin: ${call.method}');
-      });
+      // fail() inside a handler would be caught by the screen, so count calls.
+      var printCalls = 0;
+      messenger.setMockMethodCallHandler(printing, (_) async => printCalls++);
       var saves = 0;
       messenger.setMockMethodCallHandler(files, (call) async {
         if (call.method == 'pdfAccess') {
@@ -80,6 +80,7 @@ void main() {
       expect(find.text('Rename'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
       expect(checks, 1);
+      expect(printCalls, 0);
       expect(item.file.readAsStringSync(), prefix);
     },
   );
@@ -106,9 +107,8 @@ void main() {
 
   testWidgets('An unreadable PDF offers no preview or Print', (tester) async {
     item.file.writeAsStringSync('${prefix}damaged');
-    messenger.setMockMethodCallHandler(printing, (call) async {
-      fail('Unreadable file reached the printing plugin: ${call.method}');
-    });
+    var printCalls = 0;
+    messenger.setMockMethodCallHandler(printing, (_) async => printCalls++);
     messenger.setMockMethodCallHandler(files, (_) async => 'unknown');
     await tester.pumpWidget(screen(action: FileAction.print));
     await tester.runAsync(() async {
@@ -125,6 +125,7 @@ void main() {
     expect(find.text('Print'), findsNothing);
     expect(find.text('Save a copy'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
+    expect(printCalls, 0);
     expect(item.file.readAsStringSync(), '${prefix}damaged');
   });
 

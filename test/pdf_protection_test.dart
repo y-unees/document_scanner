@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanflow/features/pdf_protection/pdf_protection.dart';
@@ -18,7 +17,6 @@ void main() {
   });
 
   tearDown(() async {
-    debugDefaultTargetPlatformOverride = null;
     messenger.setMockMethodCallHandler(_files, null);
     await fixtures.delete(recursive: true);
   });
@@ -72,32 +70,24 @@ void main() {
     );
   });
 
-  test('Without the Android renderer, Android stays conservative', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    final ordinary = await fixture(ordinaryTrailer);
-    expect(await checkPdfAccess(ordinary), PdfAccess.unknown);
-    expect(
-      await checkPdfAccess(await fixture(encryptedTrailer)),
-      PdfAccess.protected,
-    );
-  });
-
-  test('Desktop development inspects the trailer, not page content', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    expect(
-      await checkPdfAccess(await fixture(encryptedTrailer)),
-      PdfAccess.protected,
-    );
-    final ordinary = await fixture(
-      ordinaryTrailer,
-      body:
-          '4 0 obj\n<< /Length 14 >>\nstream\n/Encrypt 5 0 R\nendstream\nendobj\n',
-    );
-    expect(await checkPdfAccess(ordinary), PdfAccess.readable);
-  });
+  test(
+    'Without the renderer, only the trailer decides, never readable',
+    () async {
+      expect(
+        await checkPdfAccess(await fixture(encryptedTrailer)),
+        PdfAccess.protected,
+      );
+      // /Encrypt inside page content is not an encryption entry.
+      final ordinary = await fixture(
+        ordinaryTrailer,
+        body:
+            '4 0 obj\n<< /Length 14 >>\nstream\n/Encrypt 5 0 R\nendstream\nendobj\n',
+      );
+      expect(await checkPdfAccess(ordinary), PdfAccess.unknown);
+    },
+  );
 
   test('Detects encryption in a cross-reference stream dictionary', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     final encrypted = await fixture(
       '4 0 obj\n<< /Type /XRef /Encrypt 5 0 R /Length 0 >>\nstream\nendstream\nendobj',
     );
@@ -105,6 +95,6 @@ void main() {
     final ordinary = await fixture(
       '4 0 obj\n<< /Type /XRef /Length 14 >>\nstream\n/Encrypt 5 0 R\nendstream\nendobj',
     );
-    expect(await checkPdfAccess(ordinary), PdfAccess.readable);
+    expect(await checkPdfAccess(ordinary), PdfAccess.unknown);
   });
 }

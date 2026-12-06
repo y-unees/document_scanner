@@ -104,15 +104,15 @@ class MainActivity : FlutterFragmentActivity() {
         } catch (_: Exception) {
             return "unknown"
         }
-        return try {
-            PdfRenderer(descriptor).use { if (it.pageCount > 0) "readable" else "unknown" }
-        } catch (_: SecurityException) {
-            "protected" // A password is required, or the security scheme is unsupported.
-        } catch (_: Exception) {
-            "unknown"
-        } finally {
+        // The renderer owns the descriptor once it opens. Close it here only on failure.
+        val renderer = try {
+            PdfRenderer(descriptor)
+        } catch (error: Exception) {
             runCatching { descriptor.close() }
+            // SecurityException: a password is required, or the security scheme is unsupported.
+            return if (error is SecurityException) "protected" else "unknown"
         }
+        return renderer.use { if (it.pageCount > 0) "readable" else "unknown" }
     }
 
     private fun renderPdf(file: File, index: Int, maxEdge: Int): ByteArray =

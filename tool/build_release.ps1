@@ -37,12 +37,15 @@ $apksigner = Join-Path $buildTools.FullName 'apksigner.bat'
 $aapt2 = Join-Path $buildTools.FullName 'aapt2.exe'
 
 $output = "$root/dist/public"
-New-Item -ItemType Directory -Force $output | Out-Null
+# APKs are verified here and reach $output only after every check passes.
+$staging = "$root/build/release-staging"
+New-Item -ItemType Directory -Force $output, $staging | Out-Null
 Push-Location $root
 try {
     foreach ($name in $Abi) {
         $target = $targets[$name]
-        $apk = "$output/scanflow-$version-$name.apk"
+        $file = "scanflow-$version-$name.apk"
+        $apk = "$staging/$file"
         Write-Host "Building $name ($($target.Android))..."
         flutter build apk --release --target-platform $target.Flutter -P "scanflowAbi=$($target.Android)"
         if ($LASTEXITCODE -ne 0) { throw "Build failed for $name." }
@@ -55,6 +58,7 @@ try {
             throw "$name is not signed with the official certificate."
         }
         $badging = & $aapt2 dump badging $apk
+        if ($LASTEXITCODE -ne 0) { throw "Could not read $name with aapt2." }
         if (-not ($badging -match "versionCode='$code' versionName='$version'")) {
             throw "$name does not have version $version ($code)."
         }
@@ -62,7 +66,8 @@ try {
         if ($abis.Trim() -ne "'$($target.Android)'") {
             throw "$name contains native code for: $abis"
         }
-        Write-Host "  $([math]::Round((Get-Item $apk).Length / 1MB, 2)) MiB, verified."
+        Move-Item $apk "$output/$file" -Force
+        Write-Host "  $([math]::Round((Get-Item "$output/$file").Length / 1MB, 2)) MiB, verified."
     }
 } finally {
     Pop-Location

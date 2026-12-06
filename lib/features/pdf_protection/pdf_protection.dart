@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const _files = MethodChannel('app.scanflow/files');
@@ -29,7 +28,6 @@ enum PdfAccess {
 ///
 /// Only [PdfAccess.readable] means the file can be previewed or printed.
 Future<PdfAccess> checkPdfAccess(String path) async {
-  var nativeAvailable = true;
   try {
     final result = await _files.invokeMethod<String>('pdfAccess', {
       'path': path,
@@ -39,14 +37,11 @@ Future<PdfAccess> checkPdfAccess(String path) async {
   } on PlatformException {
     // The renderer could not open the file. Check its encryption entry.
   } on MissingPluginException {
-    nativeAvailable = false;
+    // The renderer is unavailable. Check the encryption entry.
   }
-  if (await _hasEncryptionEntry(File(path))) return PdfAccess.protected;
-  // Without the Android renderer (desktop development), the viewer reports
-  // its own errors.
-  return nativeAvailable || defaultTargetPlatform == TargetPlatform.android
-      ? PdfAccess.unknown
-      : PdfAccess.readable;
+  return await _hasEncryptionEntry(File(path))
+      ? PdfAccess.protected
+      : PdfAccess.unknown;
 }
 
 // Limit reads to the final trailer and the start of its cross-reference data.
