@@ -5,7 +5,7 @@
 - Draft metadata permits the filename, paper size, quality, orientation, margins, and searchable text preference from export. Passwords and password-protection state stay outside the draft store.
 - Quick Tools entries and guide topics follow working features. No inactive tools are presented as complete.
 - Use the existing Android PDF preview and Dart PDF export during foundation work. Evaluate additional engines and licenses in the milestones that need them.
-- The Android version code increases with every build.
+- The Android version code comes from `pubspec.yaml` and increases with every release. All APKs of one release share it.
 
 ## Background removal
 
@@ -34,11 +34,11 @@
 ## 2.0 final scope (rc.2)
 
 - Image Tools, Protect PDF and password protection in PDF export were removed to reduce scope and maintenance. PDF Toolkit, QR generation and an ID-card layout are deferred. No placeholder tools are shown.
-- Existing encrypted PDFs are never modified, decrypted or deleted. The library opens each PDF with Android's `PdfRenderer`, the same engine as the preview; a `SecurityException` marks it as protected. If the renderer cannot decide, a trailer or cross-reference `/Encrypt` check marks it as protected, and otherwise the file is treated as unreadable. Only a PDF that opens gets the in-app preview and Print. Share, Save a copy, Rename and Delete stay available. An in-app password viewer was rejected because it would write decrypted copies to disk.
+- Existing encrypted PDFs are never modified or decrypted, and are deleted only when the user chooses Delete. An in-app password viewer was rejected because it would write decrypted copies to disk.
+- The document-detection photographs are kept out of the public repository because their redistribution rights are unknown. Public coverage uses synthetic images generated in tests.
 
-## 2.0.1 packaging
+## 2.0.1
 
+- Protected-PDF detection opens each library PDF with Android's `PdfRenderer`, the same engine as the preview. A `SecurityException` marks it as protected. If the renderer cannot decide, a trailer or cross-reference `/Encrypt` check marks it as protected; otherwise the file is treated as unreadable. Only a PDF that opens gets the in-app preview and Print. Share, Save a copy, Rename and Delete stay available.
 - Official releases ship one APK per ABI (arm64-v8a and armeabi-v7a) with compressed native libraries, reducing the arm64 download from 142.5 MiB to 26.3 MiB. Android extracts the libraries on install, so the installed size is larger than the download.
 - Single-ABI builds use a release-only `ndk.abiFilters` override instead of ABI splits, so every APK keeps the pubspec version code and upgrades the universal 2.0.0 (code 20). Development builds keep x86_64 for emulators.
-- A minimal ONNX Runtime build was assessed and deferred.
-- The document-detection photographs are kept out of the public repository because their redistribution rights are unknown. Public coverage uses synthetic images generated in tests.

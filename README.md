@@ -47,9 +47,9 @@ Release-signed APKs are published on the [Releases](../../releases) page. Each r
 | APK | For | Size (2.0.1) |
 | --- | --- | --- |
 | `scanflow-<version>-arm64.apk` | Almost all phones from the last several years (64-bit ARM). **Start here.** | 26.3 MiB |
-| `scanflow-<version>-armv7.apk` | Older or low-cost phones with a 32-bit processor | 25.1 MiB |
+| `scanflow-<version>-armv7.apk` | Phones that can't run 64-bit apps, usually older or low-cost models | 25.1 MiB |
 
-If Android says the app isn't compatible, or won't install the arm64 APK, use the armv7 APK instead. Download the APK on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
+If Android says the arm64 APK isn't compatible with your phone, use the armv7 APK instead. Download the APK on your phone and open it to install. You may need to allow installs from your browser or file manager. Check the APK's SHA-256 against the `SHA256SUMS` file in the release.
 
 Each APK installs over the official 2.0.0 and earlier official releases, keeping your documents and settings.
 
@@ -59,14 +59,14 @@ Official APKs are signed with this certificate (SHA-256):
 7F:A9:B0:6B:A3:85:34:70:BD:39:A5:49:A4:17:CD:73:09:B9:37:15:21:59:FA:B1:0B:13:A1:E1:0F:51:D3:65
 ```
 
-You can check it with `apksigner verify --print-certs scanflow-<version>.apk`. Android won't install an official APK over a copy you built yourself, because they're signed with different keys. Use **Save a copy** to keep your documents, then uninstall your own build first.
+You can check it with `apksigner verify --print-certs scanflow-<version>-arm64.apk`. Android won't install an official APK over a copy you built yourself, because they're signed with different keys. Use **Save a copy** to keep your documents, then uninstall your own build first.
 
 ## Build from source
 
 Requirements:
 - Flutter 3.41.x (stable) with Dart 3.11
 - Android SDK (API 36 platform and build tools) and JDK 17. Android Studio provides both.
-- The NDK is **not** required.
+- The Android NDK and CMake, which a plugin dependency uses to build its native library. Install them with the Android Studio SDK Manager.
 
 ```sh
 git clone https://github.com/y-unees/document_scanner.git

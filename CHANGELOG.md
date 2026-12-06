@@ -9,7 +9,7 @@ A maintenance release with much smaller downloads. Features are unchanged.
 ### Changed
 - Releases now provide one APK per processor type, with compressed native libraries:
   - `arm64` for almost all current phones: 26.3 MiB, down from 142.5 MiB (−81.5%).
-  - `armv7` for older 32-bit phones: 25.1 MiB (−82.4%).
+  - `armv7` for phones that can't run 64-bit apps: 25.1 MiB (−82.4%).
 - The installed app is larger than the download, because Android unpacks the native libraries during installation.
 - Password-protected PDFs saved by earlier versions are now detected with Android's built-in PDF renderer. PDFs that can't be checked, such as damaged files, also skip the preview and Print, and keep Share, Save a copy, Rename and Delete.
 

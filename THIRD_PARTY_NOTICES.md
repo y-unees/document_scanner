@@ -33,7 +33,7 @@ Direct dependencies are declared in `pubspec.yaml` and pinned in `pubspec.lock`.
 
 ## Android runtime libraries
 
-The Flutter plugins and the Android host app pull these libraries into the APK. All are licensed under Apache-2.0, and the license text ships in the APK, for example in `assets/ZXING-LICENSE.txt`.
+The Flutter plugins and the Android host app pull these libraries into the APK. All are licensed under Apache-2.0. The APK includes the unmodified Apache-2.0 license text, for example as `assets/ocr/TESSERACT-LICENSE.txt`.
 
 | Library | License |
 | --- | --- |

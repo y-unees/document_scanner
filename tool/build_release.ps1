@@ -7,7 +7,8 @@ Builds the release APKs, one per ABI, and writes SHA256SUMS.
 Release signing comes from android/key.properties (git-ignored). The script
 refuses to run without it, and checks that every APK is signed with the
 official certificate, has the pubspec version code and contains only its ABI.
-Output: dist/public/scanflow-<version>-<abi>.apk and dist/public/SHA256SUMS.
+Output: dist/public/scanflow-<version>-<abi>.apk and dist/public/SHA256SUMS,
+which lists the APKs built in this run.
 #>
 param(
     [ValidateSet('arm64', 'armv7')]
@@ -40,6 +41,9 @@ $output = "$root/dist/public"
 # APKs are verified here and reach $output only after every check passes.
 $staging = "$root/build/release-staging"
 New-Item -ItemType Directory -Force $output, $staging | Out-Null
+# SHA256SUMS lists only APKs verified in this run, so a failed run leaves none.
+Remove-Item "$output/SHA256SUMS" -ErrorAction SilentlyContinue
+$verified = @()
 Push-Location $root
 try {
     foreach ($name in $Abi) {
@@ -67,14 +71,15 @@ try {
             throw "$name contains native code for: $abis"
         }
         Move-Item $apk "$output/$file" -Force
+        $verified += "$output/$file"
         Write-Host "  $([math]::Round((Get-Item "$output/$file").Length / 1MB, 2)) MiB, verified."
     }
 } finally {
     Pop-Location
 }
 
-$sums = Get-ChildItem $output -Filter "scanflow-$version-*.apk" | Sort-Object Name | ForEach-Object {
-    "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+$sums = $verified | Sort-Object | ForEach-Object {
+    "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $(Split-Path $_ -Leaf)"
 }
 # LF line endings, so `sha256sum -c` works on every platform.
 [IO.File]::WriteAllText("$output/SHA256SUMS", (($sums -join "`n") + "`n"))
